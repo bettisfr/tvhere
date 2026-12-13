@@ -184,8 +184,8 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     /**
      * Pictures for a broadcast, best first: its own and those of the same broadcast under the guide's other
      * channels (the same title, once cleaned, starting within five minutes). The guide lists some channels more
-     * than once, from sources with different pictures. Generic placeholders, the same for every program of a
-     * kind, are left out.
+     * than once, from sources with different pictures. Then the same title's pictures at other times, its own
+     * channel first. Generic placeholders, the same for every program of a kind, are left out.
      */
     public List<String> images(Program program) {
         List<String> images = new ArrayList<>();
@@ -195,6 +195,16 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                 + " AND ? AND image IS NOT NULL", new String[]{Long.toString(program.start() - 300),
                 Long.toString(program.start() + 300)})) {
             while (rows.moveToNext()) {
+                String image = rows.getString(1);
+                if (title.equalsIgnoreCase(Titles.clean(rows.getString(0))) && !images.contains(image)
+                        && !Titles.isPlaceholderImage(image)) images.add(image);
+            }
+        }
+        // Then the same title at other times, the program's own channel first: a series keeps its pictures.
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT title, image, channel_id = ? AS own FROM program"
+                + " WHERE title LIKE ? AND image IS NOT NULL ORDER BY own DESC, ABS(start - ?) LIMIT 60",
+                new String[]{program.channelId(), "%" + title + "%", Long.toString(program.start())})) {
+            while (rows.moveToNext() && images.size() < 6) {
                 String image = rows.getString(1);
                 if (title.equalsIgnoreCase(Titles.clean(rows.getString(0))) && !images.contains(image)
                         && !Titles.isPlaceholderImage(image)) images.add(image);
