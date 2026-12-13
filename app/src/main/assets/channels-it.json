@@ -399,6 +399,27 @@
    "id": "raiplay",
    "channels": [
     {
+     "name": "RaiPlay",
+     "guide": [
+      "raiplay:raiplay"
+     ],
+     "live": "https://www.raiplay.it/dirette/raiplay"
+    },
+    {
+     "name": "RaiPlay 2",
+     "guide": [
+      "raiplay:raiplay-2"
+     ],
+     "live": "https://www.raiplay.it/dirette/raiplay2"
+    },
+    {
+     "name": "RaiPlay 3",
+     "guide": [
+      "raiplay:raiplay-3"
+     ],
+     "live": "https://www.raiplay.it/dirette/raiplay3"
+    },
+    {
      "name": "RaiPlay Sport 1",
      "guide": [
       "raiplay:raiplay-sport-1"
