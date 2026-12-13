@@ -77,7 +77,8 @@
      "guide": [
       "Nove.it",
       "NOVE.HD..149.it"
-     ]
+     ],
+     "live": "https://nove.tv/live-streaming-nove"
     },
     {
      "name": "20 Mediaset",
@@ -169,7 +170,8 @@
      "guide": [
       "Real.Time.it",
       "Real.Time.HD..160.it"
-     ]
+     ],
+     "live": "https://realtime.it/live-streaming-real-time"
     },
     {
      "name": "QVC",
@@ -184,7 +186,8 @@
      "guide": [
       "Food.Network.it",
       "Food.Network.HD..417.it"
-     ]
+     ],
+     "live": "https://foodnetwork.it/live-streaming-food-network"
     },
     {
      "name": "Cine34",
@@ -222,7 +225,8 @@
      "guide": [
       "Giallo.TV.it",
       "GIALLO.HD..167.it"
-     ]
+     ],
+     "live": "https://giallotv.it/live-streaming-giallo"
     },
     {
      "name": "Top Crime",
@@ -327,7 +331,8 @@
      "guide": [
       "DMAX.it",
       "DMAX.HD..170.it"
-     ]
+     ],
+     "live": "https://dmax.it/live-streaming-dmax"
     },
     {
      "name": "Rai Storia",
@@ -377,7 +382,8 @@
      "guide": [
       "Motor.Trend.it",
       "Motor.Trend.HD..419.it"
-     ]
+     ],
+     "live": "https://discoveryturbo.it/live-streaming-motor-trend"
     },
     {
      "name": "Sportitalia",

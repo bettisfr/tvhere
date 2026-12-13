@@ -26,7 +26,7 @@ import it.tvhere.app.ui.Times;
 public final class EpgGrid extends View {
     /**
      * A channel's row: its number (may be empty), its name, the day's programs in time order, and whether
-     * it has a free live stream, shown as a LIVE badge.
+     * it has a free live stream, shown as a LIVE badge on the program that is on.
      */
     public record Row(String number, String name, List<Program> programs, boolean live) {}
 
@@ -56,6 +56,8 @@ public final class EpgGrid extends View {
     private final TextPaint liveText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final Paint liveBadge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final android.graphics.RectF liveBox = new android.graphics.RectF();
+    /** Where each row's LIVE badge was last drawn, for taps. */
+    private final java.util.Map<Integer, android.graphics.RectF> liveHits = new java.util.HashMap<>();
     private final RectF box = new RectF();
 
     private final OverScroller scroller;
@@ -193,14 +195,14 @@ public final class EpgGrid extends View {
         int row = (int) ((y - rulerHeight + scrollTop) / rowHeight);
         if (row < 0 || row >= rows.size()) return;
         if (x < channelWidth) {
-            float top = rulerHeight + row * rowHeight - scrollTop;
-            // The LIVE badge sits at the top right of the cell; a generous area around it opens the stream.
-            if (rows.get(row).live() && x > channelWidth - liveWidth() - pad - 10 * density
-                    && y < top + rowHeight * 0.55f) {
-                listener.onLive(row);
-                return;
-            }
             listener.onChannel(row);
+            return;
+        }
+        android.graphics.RectF badge = liveHits.get(row);
+        // A little room around the badge, for a finger.
+        if (badge != null && x >= badge.left - 8 * density && x <= badge.right + 8 * density
+                && y >= badge.top - 10 * density && y <= badge.bottom + 10 * density) {
+            listener.onLive(row);
             return;
         }
         long moment = start + (long) ((x - channelWidth + scrollLeft) / pixelsPerSecond);
@@ -225,6 +227,7 @@ public final class EpgGrid extends View {
         int last = Math.min(rows.size() - 1, (int) ((scrollTop + height - rulerHeight) / rowHeight));
         long viewStart = start + (long) (scrollLeft / pixelsPerSecond);
         long viewEnd = start + (long) ((scrollLeft + width - channelWidth) / pixelsPerSecond);
+        liveHits.clear();
         for (int r = first; r <= last; r++) {
             float top = rulerHeight + r * rowHeight - scrollTop;
             for (Program program : rows.get(r).programs()) {
@@ -243,7 +246,20 @@ public final class EpgGrid extends View {
                         TextUtils.TruncateAt.END);
                 canvas.drawText(name, 0, name.length(), textLeft, top + textBase - 3 * density, title);
                 String when = times.clock(program.start()) + "–" + times.clock(program.stop());
-                CharSequence clock = TextUtils.ellipsize(when, small, room, TextUtils.TruncateAt.END);
+                float clockRoom = room;
+                if (playing && rows.get(r).live() && room >= liveWidth() + 40 * density) {
+                    // The LIVE badge, on the program that is on, at the right end of its time line.
+                    float w = liveWidth();
+                    float h = 15 * density;
+                    float badgeRight = Math.min(box.right, width) - pad;
+                    float bottom = top + textBase + 18 * density;
+                    liveBox.set(badgeRight - w, bottom - h, badgeRight, bottom);
+                    canvas.drawRoundRect(liveBox, h / 2, h / 2, liveBadge);
+                    canvas.drawText("LIVE", liveBox.left + 6 * density, liveBox.bottom - 4.5f * density, liveText);
+                    liveHits.put(r, new android.graphics.RectF(liveBox));
+                    clockRoom = liveBox.left - 6 * density - textLeft;
+                }
+                CharSequence clock = TextUtils.ellipsize(when, small, clockRoom, TextUtils.TruncateAt.END);
                 canvas.drawText(clock, 0, clock.length(), textLeft, top + textBase + 14 * density, small);
                 if (program.stop() <= now) {
                     // Ended programs are dimmed.
@@ -279,14 +295,6 @@ public final class EpgGrid extends View {
             Row row = rows.get(r);
             float room = channelWidth - 2 * pad;
             if (!row.number().isEmpty()) canvas.drawText(row.number(), pad, top + textBase - 6 * density, number);
-            if (row.live()) {
-                float w = liveWidth();
-                float h = 15 * density;
-                float bottom = top + textBase - 3 * density;
-                liveBox.set(channelWidth - pad - w, bottom - h, channelWidth - pad, bottom);
-                canvas.drawRoundRect(liveBox, h / 2, h / 2, liveBadge);
-                canvas.drawText("LIVE", liveBox.left + 6 * density, liveBox.bottom - 4.5f * density, liveText);
-            }
             CharSequence name = TextUtils.ellipsize(row.name(), title, room, TextUtils.TruncateAt.END);
             canvas.drawText(name, 0, name.length(), pad, top + textBase + (row.number().isEmpty() ? 5 : 12) * density,
                     title);

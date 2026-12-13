@@ -54,7 +54,8 @@ public class ChannelCatalogTest {
             assertTrue(entry.name(), entry.group() == ChannelCatalog.Group.FREE
                     || entry.group() == ChannelCatalog.Group.RAIPLAY);
             assertTrue(entry.live(), entry.live().matches("https://(www\\.raiplay\\.it|mediasetinfinity\\.mediaset\\.it"
-                    + "|www\\.la7play\\.it|www\\.tv8\\.it|www\\.cielotv\\.it|tg24\\.sky\\.it)/.+"));
+                    + "|www\\.la7play\\.it|www\\.tv8\\.it|www\\.cielotv\\.it|tg24\\.sky\\.it"
+                    + "|nove\\.tv|realtime\\.it|dmax\\.it|foodnetwork\\.it|giallotv\\.it|discoveryturbo\\.it)/.+"));
         }
     }
 }
