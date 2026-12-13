@@ -427,7 +427,7 @@ public final class MainActivity extends Activity {
                 (number > 0 ? number + "  " : "") + channel.entry().name());
         // What comes next is not on yet: no LIVE badge there.
         it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.now_live), this, channel.entry().name(),
-                showNext ? null : channel.entry().live());
+                showNext ? null : liveNow(channel));
         Schedule.NowNext showing = channel.guideId() == null ? null : nowNext.get(channel.guideId());
         TextView title = row.findViewById(R.id.now_title);
         TextView next = row.findViewById(R.id.now_next);
@@ -524,7 +524,7 @@ public final class MainActivity extends Activity {
                     Titles.clean(showing.now().title()));
             ((TextView) row.findViewById(R.id.channel_now)).setText(now);
             it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.channel_live), this, channel.entry().name(),
-                    channel.entry().live());
+                    liveNow(channel));
             TextView star = row.findViewById(R.id.channel_star);
             setStar(star, favorites.contains(channel.entry().name()));
             star.setOnClickListener(view ->
@@ -550,7 +550,7 @@ public final class MainActivity extends Activity {
 
     private void openChannel(ChannelCatalog.Listed channel) {
         String name = channel.entry().name();
-        scheduleScreen.show(name, channel.guideId(), channel.entry().live(), new ScheduleScreen.Favorite() {
+        scheduleScreen.show(name, channel.guideId(), liveNow(channel), new ScheduleScreen.Favorite() {
             @Override public boolean is() {
                 return Favorites.all(MainActivity.this, catalog).contains(name);
             }
@@ -588,7 +588,7 @@ public final class MainActivity extends Activity {
             @Override public void onLive(int row) {
                 List<ChannelCatalog.Listed> shown = gridChannels();
                 if (row < shown.size()) it.tvhere.app.dashboard.LiveLinks.open(MainActivity.this,
-                        shown.get(row).entry().live());
+                        liveNow(shown.get(row)));
             }
         });
         LinearLayout days = findViewById(R.id.grid_days);
@@ -635,7 +635,7 @@ public final class MainActivity extends Activity {
             for (ChannelCatalog.Listed channel : shown) {
                 int number = channel.entry().number();
                 rows.add(new EpgGrid.Row(number > 0 ? Integer.toString(number) : "", channel.entry().name(),
-                        db.programs(channel.guideId(), from, to), channel.entry().live() != null));
+                        db.programs(channel.guideId(), from, to), liveNow(channel) != null));
             }
             runOnUiThread(() -> {
                 if (isDestroyed() || request != gridGeneration) return;
@@ -697,6 +697,17 @@ public final class MainActivity extends Activity {
     }
 
     // Shared
+
+    /**
+     * The channel's live page when it is worth opening now. RaiPlay's streaming-only channels carry events,
+     * dark in between: their badge shows only while their schedule has something on.
+     */
+    private String liveNow(ChannelCatalog.Listed channel) {
+        String live = channel.entry().live();
+        if (live == null || channel.entry().group() != ChannelCatalog.Group.RAIPLAY) return live;
+        Schedule.NowNext showing = channel.guideId() == null ? null : nowNext.get(channel.guideId());
+        return showing != null && showing.now() != null ? live : null;
+    }
 
     private int groupName(ChannelCatalog.Group group) {
         return switch (group) {
