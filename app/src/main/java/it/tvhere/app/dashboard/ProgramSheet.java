@@ -59,6 +59,14 @@ public final class ProgramSheet {
                 + times.duration(program.duration()), R.style.TvText_Body_Muted, 6);
         long now = System.currentTimeMillis() / 1000;
         String live = program.start() <= now && now < program.stop() ? liveLink.apply(program.channelId()) : null;
+        it.tvhere.app.reminders.ReminderUi.addButton(activity, body, program, channel);
+        if (program.stop() <= now && program.replayUrl() != null) {
+            android.widget.Button replay = new android.widget.Button(activity);
+            replay.setText(program.channelId().startsWith(EpgDatabase.RAIPLAY_PREFIX)
+                    ? R.string.replay_rai : R.string.replay_mediaset);
+            replay.setOnClickListener(v -> LiveLinks.open(activity, program.replayUrl()));
+            body.addView(replay);
+        }
         if (live != null) {
             // On now: a LIVE badge beside the time, opening the broadcaster's own stream.
             body.removeView(when);
@@ -116,7 +124,7 @@ public final class ProgramSheet {
             EpgDatabase db = EpgDatabase.get(activity);
             Background.IO.execute(() -> {
                 // The guide's picture first, then the same broadcast's pictures from its other listings.
-                List<String> candidates = db.images(program);
+                List<String> candidates = Images.candidates(db, program);
                 picture.post(() -> Images.showFirst(picture, candidates, width));
             });
         }

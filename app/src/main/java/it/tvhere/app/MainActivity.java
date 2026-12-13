@@ -58,7 +58,7 @@ public final class MainActivity extends Activity {
     private static final int GRID_DAYS_BACK = 1;
     private static final int GRID_DAYS_AHEAD = 7;
 
-    private enum Tab { NOW, GRID, CHANNELS }
+    private enum Tab { NOW, GRID, CHANNELS, PRIME, SEARCH, REMINDERS }
 
     private LinearLayout content;
     private ScrollView scroll;
@@ -75,6 +75,10 @@ public final class MainActivity extends Activity {
     private Map<String, Schedule.NowNext> nowNext = Map.of();
     private Set<ChannelCatalog.Group> hiddenGroups = EnumSet.noneOf(ChannelCatalog.Group.class);
     private boolean guideLoading;
+    private float pullStart = -1;
+    private float pullX;
+    private boolean favoritesGrid;
+    private Set<String> hiddenChannels = new HashSet<>();
     /** A favorite is being dragged in On now: the list is not redrawn under the finger. */
     private boolean dragging;
     /** On now shows what follows on each favorite instead of what is on. */
@@ -84,6 +88,7 @@ public final class MainActivity extends Activity {
     private int appliedTheme;
     private int appliedLanguage;
     private Times times;
+    private it.tvhere.app.dashboard.Discover discover;
     private ProgramSheet programSheet;
     private ScheduleScreen scheduleScreen;
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -107,17 +112,22 @@ public final class MainActivity extends Activity {
         setContentView(R.layout.main_dashboard);
         times = new Times(this);
         programSheet = new ProgramSheet(this, this::channelName, this::liveLink);
+        discover = new it.tvhere.app.dashboard.Discover(this, programSheet);
         scheduleScreen = new ScheduleScreen(this, programSheet);
         ((TextView) findViewById(R.id.place_header)).setText(R.string.country_italy);
         content = findViewById(R.id.dashboard_content);
         scroll = findViewById(R.id.dashboard_scroll);
         gridPanel = findViewById(R.id.grid_panel);
-        tabViews = new View[]{findViewById(R.id.tab_now), findViewById(R.id.tab_grid), findViewById(R.id.tab_channels)};
+        tabViews = new View[]{findViewById(R.id.tab_now), findViewById(R.id.tab_grid), findViewById(R.id.tab_channels),
+                findViewById(R.id.tab_prime), findViewById(R.id.tab_search), findViewById(R.id.tab_reminders)};
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setOnClickListener(view -> selectTab(each));
         findViewById(R.id.open_settings).setOnClickListener(view ->
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
         findViewById(R.id.open_filters).setOnClickListener(view -> showFilters());
         hiddenGroups = loadHiddenGroups();
+        hiddenChannels.addAll(getPreferences(MODE_PRIVATE).getStringSet("hiddenChannels", new HashSet<>()));
+        favoritesGrid = getPreferences(MODE_PRIVATE).getBoolean("favoritesGrid", false);
+        findViewById(R.id.refresh_guide).setOnClickListener(v -> loadGuide(true));
         content.setOnDragListener(this::onFavoriteDrag);
         swipes = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(android.view.MotionEvent first, android.view.MotionEvent last,
@@ -132,7 +142,10 @@ public final class MainActivity extends Activity {
             }
         });
         setUpGrid();
-        if (state != null) tab = Tab.values()[state.getInt("tab", 0)];
+        if (state != null) {
+            tab = Tab.values()[state.getInt("tab", 0)];
+            discover.restore(state);
+        }
         loadGuide(false);
         if (getResources().getBoolean(R.bool.check_for_release_updates)) GitHubUpdates.checkAutomatically(this);
     }
@@ -140,7 +153,22 @@ public final class MainActivity extends Activity {
     /** A sideways swipe in On now switches between what is on and what follows. */
     @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
         if (swipes != null && tab == Tab.NOW) swipes.onTouchEvent(event);
-        return super.dispatchTouchEvent(event);
+        int action = event.getActionMasked();
+        if (action == android.view.MotionEvent.ACTION_DOWN) {
+            pullStart = scroll.isShown() && scroll.getScrollY() == 0 && event.getY() >= scroll.getY()
+                    ? event.getY() : -1;
+            pullX = event.getX();
+        } else if (action == android.view.MotionEvent.ACTION_CANCEL || dragging || event.getPointerCount() > 1) {
+            pullStart = -1;
+        }
+        boolean handled = super.dispatchTouchEvent(event);
+        if (action == android.view.MotionEvent.ACTION_UP && pullStart >= 0) {
+            float dy = event.getY() - pullStart;
+            if (dy > 96 * getResources().getDisplayMetrics().density && dy > 2 * Math.abs(event.getX() - pullX)
+                    && scroll.getScrollY() == 0 && tab != Tab.GRID) loadGuide(true);
+            pullStart = -1;
+        }
+        return handled;
     }
 
     private void setShowNext(boolean next) {
@@ -152,7 +180,18 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        it.tvhere.app.reminders.ReminderReceiver.refresh(this);
+        if (tab == Tab.REMINDERS) render();
         main.postDelayed(tick, TICK_MS);
+    }
+
+    @Override public void onRequestPermissionsResult(int code, String[] permissions, int[] grants) {
+        super.onRequestPermissionsResult(code, permissions, grants);
+        if (code == it.tvhere.app.reminders.ReminderUi.REQUEST) {
+            if (grants.length > 0 && grants[0] == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                it.tvhere.app.reminders.ReminderUi.saved(this);
+            else it.tvhere.app.reminders.ReminderUi.blocked(this);
+        }
     }
 
     @Override protected void onPause() {
@@ -163,6 +202,7 @@ public final class MainActivity extends Activity {
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
         state.putInt("tab", tab.ordinal());
+        discover.save(state);
     }
 
     @SuppressWarnings("deprecation") // Activity results without AndroidX.
@@ -177,6 +217,8 @@ public final class MainActivity extends Activity {
     private void loadGuide(boolean force) {
         if (guideLoading) return;
         guideLoading = true;
+        findViewById(R.id.refresh_guide).setEnabled(false);
+        findViewById(R.id.refresh_progress).setVisibility(View.VISIBLE);
         guideFailed = false;
         render();
         EpgDatabase db = EpgDatabase.get(this);
@@ -195,7 +237,7 @@ public final class MainActivity extends Activity {
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Channel list failed", error);
             }
-            publishGuide(db, entries, summary, false);
+            publishGuide(db, entries, summary, false, false);
             // Then the broadcasters' own schedules, which reach further ahead; the guide shows meanwhile.
             boolean fetched = false;
             try {
@@ -209,18 +251,24 @@ public final class MainActivity extends Activity {
                 android.util.Log.w("TvHere", "Mediaset refresh failed", error);
             }
             EpgDatabase.Summary now = db.summary();
-            publishGuide(db, entries, now.programs() > 0 ? now : summary, fetched);
+            it.tvhere.app.reminders.ReminderReceiver.refresh(this);
+            publishGuide(db, entries, now.programs() > 0 ? now : summary, fetched, true);
         });
     }
 
     /** Shows the guide as the database has it; {@code again} for a second pass after more schedules came. */
     private void publishGuide(EpgDatabase db, List<ChannelCatalog.Entry> entries, EpgDatabase.Summary summary,
-                              boolean again) {
-        List<ChannelCatalog.Listed> listed = ChannelCatalog.resolve(entries, db.programCounts());
+                              boolean again, boolean finished) {
+        List<ChannelCatalog.Listed> listed = ChannelCatalog.resolve(entries, db.programCounts(),
+                db.onAir(System.currentTimeMillis() / 1000).keySet());
         Map<String, Schedule.NowNext> showing = nowNextOf(db, listed);
         runOnUiThread(() -> {
             if (isDestroyed()) return;
-            guideLoading = false;
+            if (finished) {
+                guideLoading = false;
+                findViewById(R.id.refresh_guide).setEnabled(true);
+                findViewById(R.id.refresh_progress).setVisibility(View.GONE);
+            }
             guideFailed = summary == null;
             guide = summary;
             catalog = entries;
@@ -242,7 +290,7 @@ public final class MainActivity extends Activity {
 
     /** Reads what is on again, for the progress bars and when a program ends. */
     private void refreshNow() {
-        if (channels.isEmpty() || tab == Tab.GRID || dragging) return;
+        if (channels.isEmpty() || !scroll.isShown() || dragging) return;
         List<ChannelCatalog.Listed> listed = channels;
         EpgDatabase db = EpgDatabase.get(this);
         Background.IO.execute(() -> {
@@ -268,9 +316,17 @@ public final class MainActivity extends Activity {
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setSelected(tab == each);
         boolean onGrid = tab == Tab.GRID;
         gridPanel.setVisibility(onGrid ? View.VISIBLE : View.GONE);
-        scroll.setVisibility(onGrid ? View.GONE : View.VISIBLE);
+        boolean browsing = tab == Tab.PRIME || tab == Tab.SEARCH;
+        scroll.setVisibility(onGrid || browsing ? View.GONE : View.VISIBLE);
+        discover.display(browsing, tab == Tab.SEARCH, visibleChannels(),
+                Favorites.all(this, catalog));
+        if (browsing) return;
         content.removeAllViews();
         if (onGrid) return;
+        if (tab == Tab.REMINDERS) {
+            it.tvhere.app.reminders.ReminderUi.list(this, content);
+            return;
+        }
         if (guide == null || guideFailed) {
             addCard(getString(R.string.guide_title), guideText(), guideFailed ? () -> loadGuide(true) : null);
             if (guide == null) return;
@@ -558,7 +614,8 @@ public final class MainActivity extends Activity {
     private List<ChannelCatalog.Listed> visibleChannels() {
         List<ChannelCatalog.Listed> shown = new ArrayList<>();
         for (ChannelCatalog.Listed channel : channels) {
-            if (!hiddenGroups.contains(channel.entry().group())) shown.add(channel);
+            if (!hiddenGroups.contains(channel.entry().group())
+                    && !hiddenChannels.contains(channel.entry().name())) shown.add(channel);
         }
         return shown;
     }
@@ -655,7 +712,12 @@ public final class MainActivity extends Activity {
     /** The grid shows the shown channels that have a guide. */
     private List<ChannelCatalog.Listed> gridChannels() {
         List<ChannelCatalog.Listed> shown = new ArrayList<>();
-        for (ChannelCatalog.Listed channel : visibleChannels()) if (channel.guideId() != null) shown.add(channel);
+        List<String> favorites = Favorites.all(this, catalog);
+        for (ChannelCatalog.Listed channel : visibleChannels()) {
+            if (channel.guideId() != null && (!favoritesGrid || favorites.contains(channel.entry().name()))) {
+                shown.add(channel);
+            }
+        }
         return shown;
     }
 
@@ -700,22 +762,45 @@ public final class MainActivity extends Activity {
         hint.setText(R.string.filters_groups_hint);
         hint.setPadding(0, sheet.dp(10), 0, 0);
         sheet.body().addView(hint);
+        Set<String> excluded = new HashSet<>(hiddenChannels);
+        android.widget.CheckBox favorites = new android.widget.CheckBox(this);
+        favorites.setText(R.string.grid_favorites);
+        favorites.setChecked(favoritesGrid);
+        sheet.body().addView(favorites);
+        android.widget.Button choose = new android.widget.Button(this);
+        choose.setText(R.string.choose_channels);
+        choose.setOnClickListener(v -> {
+            String[] names = channels.stream().map(c -> c.entry().name()).toArray(String[]::new);
+            boolean[] selected = new boolean[names.length];
+            for (int i = 0; i < names.length; i++) selected[i] = !excluded.contains(names[i]);
+            new android.app.AlertDialog.Builder(this).setTitle(R.string.choose_channels)
+                    .setMultiChoiceItems(names, selected, (dialog, i, checked) -> selected[i] = checked)
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                        excluded.clear();
+                        for (int i = 0; i < names.length; i++) if (!selected[i]) excluded.add(names[i]);
+                    }).show();
+        });
+        sheet.body().addView(choose);
         sheet.button(getString(R.string.filters_show_all), false, 1, () -> {
             sheet.dismiss();
-            applyHiddenGroups(EnumSet.noneOf(ChannelCatalog.Group.class));
+            applyFilters(EnumSet.noneOf(ChannelCatalog.Group.class), new HashSet<>(), false);
         });
         sheet.button(getString(R.string.filters_apply), true, 1, () -> {
             sheet.dismiss();
-            applyHiddenGroups(hidden);
+            applyFilters(hidden, excluded, favorites.isChecked());
         });
         sheet.show();
     }
 
-    private void applyHiddenGroups(Set<ChannelCatalog.Group> hidden) {
+    private void applyFilters(Set<ChannelCatalog.Group> hidden, Set<String> excluded, boolean favoritesOnly) {
+        hiddenChannels = excluded;
+        favoritesGrid = favoritesOnly;
         hiddenGroups = hidden.isEmpty() ? EnumSet.noneOf(ChannelCatalog.Group.class) : EnumSet.copyOf(hidden);
         Set<String> names = new HashSet<>();
         for (ChannelCatalog.Group group : hiddenGroups) names.add(group.name());
-        getPreferences(MODE_PRIVATE).edit().putStringSet("hiddenGroups", names).apply();
+        getPreferences(MODE_PRIVATE).edit().putStringSet("hiddenGroups", names)
+                .putStringSet("hiddenChannels", excluded).putBoolean("favoritesGrid", favoritesOnly).apply();
         render();
         loadGrid();
     }

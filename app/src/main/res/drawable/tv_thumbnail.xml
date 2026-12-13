@@ -1,0 +1,9 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="88dp" android:height="56dp"
+    android:viewportWidth="88" android:viewportHeight="56">
+    <path android:fillColor="@color/tv_card_outline" android:fillAlpha="0.35"
+        android:pathData="M0,0 H88 V56 H0 Z" />
+    <path android:strokeColor="@color/tv_muted" android:strokeWidth="1.5"
+        android:strokeLineCap="round" android:strokeLineJoin="round"
+        android:pathData="M34,19 H54 Q56,19 56,21 V33 Q56,35 54,35 H34 Q32,35 32,33 V21 Q32,19 34,19 Z M39,39 H49" />
+</vector>

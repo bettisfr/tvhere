@@ -35,6 +35,10 @@ public final class EpgRefresh {
 
     private EpgRefresh() {}
 
+    static boolean validCoverage(long usable, long previous) {
+        return usable > 0 && usable * 2 >= previous;
+    }
+
     /** The guide of a country, such as IT. */
     public static String url(String country) {
         return SOURCE + "epg_ripper_" + country + "1.xml.gz";
@@ -68,6 +72,12 @@ public final class EpgRefresh {
             Map<String, List<Program>> normalized = new LinkedHashMap<>();
             for (Map.Entry<String, List<Program>> entry : schedules.entrySet()) {
                 normalized.put(entry.getKey(), Schedule.normalize(entry.getValue()));
+            }
+            long usable = normalized.values().stream()
+                    .filter(list -> list.stream().anyMatch(p -> p.stop() > now / 1000)).count();
+            long previous = db.programCounts().keySet().stream().filter(id -> !id.contains(":")).count();
+            if (channels.isEmpty() || !validCoverage(usable, previous)) {
+                throw new java.io.IOException("Incomplete XMLTV guide: " + usable + " usable channels");
             }
             db.replace(channels, normalized, now / 1000);
             return validators;

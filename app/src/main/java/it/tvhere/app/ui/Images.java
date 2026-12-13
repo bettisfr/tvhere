@@ -12,7 +12,12 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 
+import it.tvhere.app.R;
+import it.tvhere.app.epg.EpgDatabase;
+import it.tvhere.app.epg.Program;
+import it.tvhere.app.epg.Titles;
 import it.tvhere.app.net.Background;
+import it.tvhere.app.sources.NovePictures;
 
 /** Program pictures, downloaded once and kept in memory while the app runs. */
 public final class Images {
@@ -25,7 +30,58 @@ public final class Images {
 
     private Images() {}
 
-    /** Shows the picture at {@code url} in {@code view}, scaled down to about {@code width} pixels; hides it on failure. */
+    /** Blocking. Prefer guide artwork before consulting the broadcaster. */
+    public static java.util.List<String> candidates(EpgDatabase db, Program program) {
+        java.util.List<String> urls = db.images(program);
+        if (urls.isEmpty() && ("Nove.it".equals(program.channelId()) || "NOVE.HD..149.it".equals(program.channelId()))) {
+            String image = NovePictures.find(program.title());
+            if (image != null) urls.add(image);
+        }
+        return urls;
+    }
+
+    /** Keep the thumbnail slot stable, even if none of the guide sources has artwork. */
+    public static void thumbnail(ImageView view, Program program, int width) {
+        Object request = new Object();
+        view.setTag(request);
+        String url = program.image();
+        Bitmap cached = url == null ? null : CACHE.get(url);
+        if (cached != null && !Titles.isPlaceholderImage(url)) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        view.setImageResource(R.drawable.tv_thumbnail);
+        EpgDatabase db = EpgDatabase.get(view.getContext());
+        Background.IO.execute(() -> {
+            Bitmap picture = tryPicture(url, width);
+            if (picture == null) {
+                for (String alternative : candidates(db, program)) {
+                    if (alternative.equals(url)) continue;
+                    picture = tryPicture(alternative, width);
+                    if (picture != null) break;
+                }
+            }
+            Bitmap result = picture;
+            if (result != null) view.post(() -> {
+                if (view.getTag() == request) view.setImageBitmap(result);
+            });
+        });
+    }
+
+    private static Bitmap tryPicture(String url, int width) {
+        if (url == null || !url.startsWith("https://") || Titles.isPlaceholderImage(url)) return null;
+        Bitmap cached = CACHE.get(url);
+        if (cached != null) return cached;
+        try {
+            Bitmap decoded = decode(download(url), width);
+            if (decoded != null) CACHE.put(url, decoded);
+            return decoded;
+        } catch (IOException | RuntimeException | OutOfMemoryError error) {
+            android.util.Log.w("TvHere", "Picture failed: " + error);
+            return null;
+        }
+    }
+
     /** Shows the first of {@code urls} that loads; hides the view when none does. */
     public static void showFirst(ImageView view, java.util.List<String> urls, int width) {
         if (urls.isEmpty()) {

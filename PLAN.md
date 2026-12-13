@@ -1,5 +1,19 @@
 # Guida TV aperta: studio di fattibilità e piano operativo
 
+## Stato della versione 0.3.0
+
+Promemoria singoli e per serie, scheda con campanella, preferenze di notifica e ripristino dopo il riavvio sono implementati. Le serie includono le repliche con lo stesso titolo e canale. I promemoria singoli mantengono l’orario scelto. Resta da gestire lo spostamento di una trasmissione.
+
+## Stato della versione 0.2.0
+
+Prima serata, ricerca locale e Rivedi per RaiPlay e Mediaset Infinity sono implementati. La ricerca esclude i canali e i gruppi nascosti. Prima serata segue i filtri di visibilità e il fuso orario del dispositivo. Restano da sviluppare i promemoria e la fonte diretta Sky.
+
+## Stato della versione 0.1.0
+
+La candidata al rilascio include le fasi 0–3, la griglia, le dirette e le guide RaiPlay e Mediaset. I filtri consentono di nascondere singoli canali e limitare la griglia ai preferiti. Si può aggiornare la guida dalla barra superiore o trascinando verso il basso in In onda e Canali.
+
+Prima della pubblicazione restano la verifica offline e dei filtri, la firma con la chiave di distribuzione e la prova degli aggiornamenti GitHub. Le sezioni successive descrivono il piano originale.
+
 Stato: pianificazione, nessun codice. Le fonti sono state verificate con richieste reali il 13 dicembre 2026.
 
 ## 1. Obiettivo

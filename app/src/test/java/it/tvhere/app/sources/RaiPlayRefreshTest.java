@@ -51,4 +51,14 @@ public class RaiPlayRefreshTest {
         assertEquals(4 * 3600 + 20 * 60, RaiPlayRefresh.seconds("04:20:00"));
         assertEquals(0, RaiPlayRefresh.seconds("soon"));
     }
+
+    @Test public void replayRequiresVideoAndBroadcasterHost() throws Exception {
+        String feed = JSON.replace("\"season\":",
+                "\"has_video\":true,\"weblink\":\"/video/replay.html\",\"season\":");
+        assertEquals("https://www.raiplay.it/video/replay.html",
+                RaiPlayRefresh.parse("test", feed).get(0).withStop(100).replayUrl());
+        assertNull(RaiPlayRefresh.parse("test", feed.replace("true", "false")).get(0).replayUrl());
+        assertNull(RaiPlayRefresh.parse("test", feed.replace("/video/replay.html",
+                "https://example.org/video/a")).get(0).replayUrl());
+    }
 }

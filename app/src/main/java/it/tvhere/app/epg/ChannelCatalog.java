@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * The channels a viewer expects, in the order of their remote: the free-to-air channels by their number,
  * then the pay channels. Each names the guide channels that may carry its schedule; the guide often lists
- * one channel more than once, so the one with the most programs is used.
+ * one channel more than once. Prefer current coverage and direct broadcaster listings.
  */
 public final class ChannelCatalog {
     /** RAIPLAY: RaiPlay's streaming-only channels, whose schedules come from RaiPlay itself. */
@@ -70,13 +70,25 @@ public final class ChannelCatalog {
      * Free-to-air channels come first by number; the others keep the catalog's order.
      */
     public static List<Listed> resolve(List<Entry> entries, Map<String, Integer> programCounts) {
+        return resolve(entries, programCounts, java.util.Set.of());
+    }
+
+    public static List<Listed> resolve(List<Entry> entries, Map<String, Integer> programCounts,
+                                       java.util.Set<String> onAir) {
         List<Listed> listed = new ArrayList<>(entries.size());
         for (Entry entry : entries) {
             String best = null;
             int most = 0;
             for (String id : entry.guideIds()) {
                 int count = programCounts.getOrDefault(id, 0);
-                if (count > most) {
+                if (count == 0) continue;
+                boolean current = onAir.contains(id);
+                boolean better;
+                if (best == null) better = true;
+                else if (current != onAir.contains(best)) better = current;
+                else if (current && id.contains(":") != best.contains(":")) better = id.contains(":");
+                else better = count > most;
+                if (better) {
                     most = count;
                     best = id;
                 }

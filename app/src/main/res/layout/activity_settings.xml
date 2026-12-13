@@ -60,6 +60,37 @@
                 style="@style/SettingsText.SectionTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:text="@string/settings_notifications" />
+
+            <LinearLayout style="@style/SettingsSection">
+
+                <it.tvhere.app.ui.SettingRow
+                    android:id="@+id/setting_alerts"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/alerts"
+                    app:showArrow="true" />
+
+                <it.tvhere.app.ui.SettingRow
+                    android:id="@+id/setting_advance"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/advance"
+                    app:showArrow="true" />
+
+                <it.tvhere.app.ui.SettingRow
+                    android:id="@+id/setting_background"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/background"
+                    app:showArrow="true" />
+
+            </LinearLayout>
+
+            <TextView
+                style="@style/SettingsText.SectionTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:text="@string/app_name" />
 
             <LinearLayout style="@style/SettingsSection">

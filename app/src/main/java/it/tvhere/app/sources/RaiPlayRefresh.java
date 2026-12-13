@@ -64,6 +64,9 @@ public final class RaiPlayRefresh {
                     days.add(pool.submit(() -> {
                         try {
                             return parse(id, HttpText.read(address, TIMEOUT_MS, "User-Agent", "TvHere (Android)"));
+                        } catch (java.io.FileNotFoundException unpublished) {
+                            // Event-only channels may have no schedule for a day.
+                            return java.util.Collections.emptyList();
                         } catch (Exception error) {
                             android.util.Log.w("TvHere", "RaiPlay schedule failed: " + address + " " + error);
                             return null;
@@ -73,6 +76,7 @@ public final class RaiPlayRefresh {
                 fetches.put(id, days);
             }
         }
+        boolean incomplete = false;
         Map<String, List<Program>> schedules = new HashMap<>();
         try {
             for (Map.Entry<String, List<java.util.concurrent.Future<List<Program>>>> fetch : fetches.entrySet()) {
@@ -80,7 +84,10 @@ public final class RaiPlayRefresh {
                 boolean any = false;
                 for (java.util.concurrent.Future<List<Program>> day : fetch.getValue()) {
                     List<Program> got = day.get();
-                    if (got == null) continue;
+                    if (got == null) {
+                        incomplete = true;
+                        continue;
+                    }
                     programs.addAll(got);
                     any = true;
                 }
@@ -94,7 +101,10 @@ public final class RaiPlayRefresh {
         if (!schedules.isEmpty()) db.replaceSchedules(schedules, now / 1000);
         android.util.Log.i("TvHere", "RaiPlay schedules took "
                 + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + " ms for " + schedules.size() + " channels");
-        db.setMeta("raiplay_checked_at", Long.toString(now));
+        // Retry failed requests on the next launch after a 30-minute cooldown.
+        long checkedAt = incomplete || schedules.isEmpty()
+                ? now - CHECK_INTERVAL_MS + TimeUnit.MINUTES.toMillis(30) : now;
+        db.setMeta("raiplay_checked_at", Long.toString(checkedAt));
         db.setMeta("raiplay_ids", wanted.toString());
         return true;
     }
@@ -131,7 +141,7 @@ public final class RaiPlayRefresh {
             else if (image != null && !image.startsWith("https://")) image = null;
             programs.add(new Program(channelId, start, stop, title, subtitle, text(event, "description"),
                     typology == null ? List.of() : List.of(typology), image, season, episode, null, null, null,
-                    false, List.of(), List.of()));
+                    false, List.of(), List.of(), replay(event)));
         }
         return programs;
     }
@@ -154,6 +164,13 @@ public final class RaiPlayRefresh {
     private static String text(JSONObject object, String key) {
         String value = object.optString(key, "").trim();
         return value.isEmpty() || value.equals("null") ? null : value;
+    }
+
+    private static String replay(JSONObject event) {
+        String path = text(event, "weblink");
+        if (!event.optBoolean("has_video") || path == null) return null;
+        if (path.startsWith("/video/")) return "https://www.raiplay.it" + path;
+        return path.startsWith("https://www.raiplay.it/video/") ? path : null;
     }
 
     private static int number(String value) {

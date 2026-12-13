@@ -71,6 +71,7 @@ public final class MediasetRefresh {
                 fetches.put(id, days);
             }
         }
+        boolean incomplete = false;
         Map<String, List<Program>> schedules = new HashMap<>();
         try {
             for (Map.Entry<String, List<java.util.concurrent.Future<List<Program>>>> fetch : fetches.entrySet()) {
@@ -78,7 +79,10 @@ public final class MediasetRefresh {
                 boolean any = false;
                 for (java.util.concurrent.Future<List<Program>> day : fetch.getValue()) {
                     List<Program> got = day.get();
-                    if (got == null) continue;
+                    if (got == null) {
+                        incomplete = true;
+                        continue;
+                    }
                     programs.addAll(got);
                     any = true;
                 }
@@ -92,7 +96,10 @@ public final class MediasetRefresh {
         if (!schedules.isEmpty()) db.replaceSchedules(schedules, now / 1000);
         android.util.Log.i("TvHere", "Mediaset schedules took "
                 + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + " ms for " + schedules.size() + " channels");
-        db.setMeta("mediaset_checked_at", Long.toString(now));
+        // Retry failed requests on the next launch after a 30-minute cooldown.
+        long checkedAt = incomplete || schedules.isEmpty()
+                ? now - CHECK_INTERVAL_MS + TimeUnit.MINUTES.toMillis(30) : now;
+        db.setMeta("mediaset_checked_at", Long.toString(checkedAt));
         db.setMeta("mediaset_ids", wanted.toString());
         return true;
     }
@@ -143,7 +150,7 @@ public final class MediasetRefresh {
                 String description = text(listing, "description");
                 if (description == null && program != null) description = text(program, "description");
                 programs.add(new Program(channelId, start, stop, title, subtitle, description, genres, image,
-                        season, 0, null, country, null, false, List.of(), List.of()));
+                        season, 0, null, country, null, false, List.of(), List.of(), replay(program)));
             }
         }
         return programs;
@@ -152,6 +159,14 @@ public final class MediasetRefresh {
     private static String text(JSONObject object, String key) {
         String value = object.optString(key, "").trim();
         return value.isEmpty() || value.equals("null") ? null : value;
+    }
+
+    private static String replay(JSONObject program) {
+        if (program == null || !program.optBoolean("mediasetprogram$hasVod")) return null;
+        String link = text(program, "mediasetprogram$videoPageUrl");
+        if (link == null) return null;
+        if (link.startsWith("//")) link = "https:" + link;
+        return link.startsWith("https://mediasetinfinity.mediaset.it/video/") ? link : null;
     }
 
     private static int number(String value) {

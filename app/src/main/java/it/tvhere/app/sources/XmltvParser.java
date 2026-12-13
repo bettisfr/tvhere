@@ -36,7 +36,7 @@ public final class XmltvParser {
     public static Reader withoutByteOrderMark(Reader reader) throws IOException {
         PushbackReader pushback = new PushbackReader(reader, 1);
         int first = pushback.read();
-        if (first != -1 && first != '﻿') pushback.unread(first);
+        if (first != -1 && first != '\uFEFF') pushback.unread(first);
         return pushback;
     }
 
@@ -127,7 +127,7 @@ public final class XmltvParser {
         if (channel == null || title == null || start == Long.MIN_VALUE) return null;
         if (stop == Long.MIN_VALUE) stop = start; // Normalizing gives it the next program's start.
         return new Program(channel, start, stop, title, subtitle, description, List.copyOf(categories), image,
-                season, episode, year, country, rating, premiere, List.copyOf(directors), List.copyOf(actors));
+                season, episode, year, country, rating, premiere, List.copyOf(directors), List.copyOf(actors), null);
     }
 
     private static void credits(XmlPullParser xml, List<String> directors, List<String> actors)

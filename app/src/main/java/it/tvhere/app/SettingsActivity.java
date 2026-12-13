@@ -1,6 +1,11 @@
 package it.tvhere.app;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
+import android.provider.Settings;
+import it.tvhere.app.reminders.ReminderReceiver;
+import it.tvhere.app.reminders.ReminderUi;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.View;
@@ -39,7 +44,60 @@ public final class SettingsActivity extends Activity {
         showOverview();
     }
 
+    private LinearLayout backgroundPanel;
+
+    @Override protected void onResume() {
+        super.onResume();
+        SettingRow alerts = findViewById(R.id.setting_alerts);
+        if (alerts != null) alerts.setValue(!ReminderUi.active(this) ? R.string.alert_off
+                : ReminderReceiver.enabled(this) ? R.string.alert_on : R.string.alert_blocked);
+        if (backgroundPanel != null) {
+            ReminderReceiver.refresh(this);
+            backgroundPanel.removeAllViews();
+            background(backgroundPanel);
+        }
+    }
+
+    private void background(LinearLayout panel) {
+        backgroundPanel = panel;
+        TextView note = new TextView(this, null, 0, R.style.SettingsText_Note);
+        note.setText(R.string.alert_note);
+        panel.addView(note);
+        LinearLayout rows = (LinearLayout) getLayoutInflater().inflate(R.layout.settings_section, panel, false);
+        rows.setClipToOutline(true);
+        panel.addView(rows);
+        Uri app = Uri.parse("package:" + getPackageName());
+        rows.addView(new SettingRow(this).setTitle(R.string.settings_notifications).showArrow(true)
+                .setValue(ReminderReceiver.enabled(this) ? R.string.alert_on : R.string.alert_off)
+                .onClick(() -> ReminderUi.notificationSettings(this)));
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            rows.addView(new SettingRow(this).setTitle(R.string.exact_alarms).showArrow(true)
+                    .setValue(ReminderReceiver.precise(this) ? R.string.alert_on : R.string.alert_off)
+                    .onClick(() -> openSystem(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, app))));
+        }
+        boolean free = getSystemService(android.os.PowerManager.class).isIgnoringBatteryOptimizations(getPackageName());
+        rows.addView(new SettingRow(this).setTitle(R.string.power).showArrow(true)
+                .setValue(free ? R.string.unrestricted : R.string.optimized)
+                .onClick(() -> openSystem(new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))));
+        Intent autostart = new Intent().setClassName("com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity");
+        if (!getPackageManager().queryIntentActivities(autostart, 0).isEmpty()) {
+            rows.addView(new SettingRow(this).setTitle(R.string.autostart).showArrow(true)
+                    .onClick(() -> openSystem(autostart)));
+        }
+        rows.addView(new SettingRow(this).setTitle(R.string.app_details).showArrow(true)
+                .onClick(() -> openSystem(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, app))));
+    }
+
+    private void openSystem(Intent intent) {
+        try { startActivity(intent); }
+        catch (android.content.ActivityNotFoundException | SecurityException unavailable) {
+            startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        }
+    }
+
     private void showOverview() {
+        backgroundPanel = null;
         inSubpage = false;
         View screen = getLayoutInflater().inflate(R.layout.activity_settings, null);
         bindHeader(screen, getString(R.string.settings));
@@ -65,6 +123,23 @@ public final class SettingsActivity extends Activity {
             it.tvhere.app.views.EpgGrid.saveScaleChoice(this, index);
             showOverview();
         });
+        String[] statuses = {getString(R.string.alert_off), getString(R.string.alert_on)};
+        String summary = !ReminderUi.active(this) ? statuses[0] :
+                ReminderReceiver.enabled(this) ? statuses[1] : getString(R.string.alert_blocked);
+        subpage(screen, R.id.setting_alerts, summary, panel -> {
+            SettingRow system = new SettingRow(this).setTitle(R.string.system_notifications).showArrow(true);
+            system.onClick(() -> ReminderUi.notificationSettings(this));
+            panel.addView(system);
+            addChoices(panel, statuses,
+                () -> ReminderUi.active(this) ? 1 : 0, index -> {
+                    getSharedPreferences("alerts", 0).edit().putBoolean("enabled", index == 1).apply();
+                    ReminderReceiver.refresh(this);
+                    if (index == 1 && !ReminderReceiver.enabled(this)) ReminderUi.notificationSettings(this);
+                });
+        });
+        choice(screen, R.id.setting_advance, ReminderUi.choices(this), () -> ReminderUi.advance(this),
+                index -> getSharedPreferences("alerts", 0).edit().putInt("advance", index).apply());
+        subpage(screen, R.id.setting_background, null, this::background);
         subpage(screen, R.id.setting_about, null, this::showAbout);
         subpage(screen, R.id.setting_credits, null, this::addCredits);
         setContentView(screen);

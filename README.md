@@ -2,11 +2,27 @@
 
 TvHere is an open TV guide for Android, focused on Italian channels and extendable to the rest of Europe. The interface follows Android’s language settings and is available in English and Italian.
 
-Status: phase 3 of the [feasibility study and work plan](PLAN.md) (in Italian), with the grid of phase 5. The app keeps a copy of the epgshare01 XMLTV guide for Italy on the phone, downloading it only when it changes. On now shows the favorite channels with the program on, its progress and what follows; Grid lays out a day of every channel against time; Channels lists 92 main channels in remote order with a star each. A channel opens its schedule from yesterday to four days ahead, and a program its details, with other airings, a calendar entry and sharing. A filter hides the Sky or DAZN channels. Free-to-air channels with a free live stream from their broadcaster (RaiPlay, Mediaset Infinity, La7Play, TV8, Cielo, Sky TG24 and the Warner Bros. Discovery channel sites) carry a LIVE badge that opens it on the broadcaster's own site or app. Rai and Mediaset channels take their schedules from RaiPlay and Mediaset themselves, a week ahead; the XMLTV guide covers the rest. RaiPlay's streaming-only channels (RaiPlay 1–3, RaiPlay Sport 1–3, Rai 4K, Italiana) are listed too, with schedules from RaiPlay itself.
+## Features
+
+The 0.3.0 release candidate supports Italian TV. See the [work plan](PLAN.md) for future features.
+
+- **On now** shows favorites, progress and the next program. Swipe sideways to switch between current and upcoming programs.
+- **Prime time** lists programs overlapping 20:30–23:30 in device time, today through seven days ahead. Select a day, category or favorites only. Genre filters rely on broadcaster metadata.
+- **Search** finds current and upcoming programs by title, episode, description, channel, genre, actor or director across visible channels. Tap a grouped title to select a broadcast.
+- **Replay** opens the official RaiPlay or Mediaset Infinity video when the broadcaster supplies a link and marks the video available. Access depends on the broadcaster.
+- **Grid** shows a day across channels. Enable favorites only in Filters, or hide individual channels and packages in Grid and Channels. On now keeps your favorites.
+- **Channels** opens daily schedules from yesterday through the next seven days, subject to availability. Program details include other airings, calendar and sharing actions. LIVE opens the broadcaster’s site or app.
+- **Refresh** with the toolbar button or pull down at the top of On now or Channels. Automatic checks normally run at most once every six hours when opening the app. Cached listings remain available offline.
+
+## Reminders
+
+Tap the bell in an upcoming program to receive a notification 5, 10, 15 or 30 minutes beforehand. The bell tab lists single reminders and series separately. Tap an entry to edit or delete it. Series match by channel and title, including repeats, starting with the selected airing. New episodes depend on guide updates when opening the app. Single reminders keep the selected start time.
+
+Settings → Notifications lets you pause reminders, choose a default lead time and check background access. Android can delay alarms without exact alarm access. Reminders are rescheduled after reboot or app updates.
 
 ## Data sources
 
-The guide comes from the Italian XMLTV file of epgshare01, which collects the schedules that broadcasters publish. TvHere downloads it straight to the phone and does not redistribute it. Program details and channel names belong to their broadcasters. [epgshare01](https://epgshare01.online/epgshare01/)
+When the guide lacks artwork for a recognized NOVE show, TvHere requests the cover from its official program page. TvHere prefers current listings from RaiPlay and Mediaset when available. It keeps cached listings outside the time intervals received from these broadcasters. Other channels and fallback listings come from the Italian XMLTV file of epgshare01, which collects the schedules that broadcasters publish. TvHere downloads it straight to the phone and does not redistribute it. Program details and channel names belong to their broadcasters. [epgshare01](https://epgshare01.online/epgshare01/)
 
 ## Build and run
 
@@ -23,6 +39,10 @@ The debug build installs as **TvHere Debug** (`it.tvhere.app.debug`) and can run
 ```
 
 The app bundles the Roboto typeface. [Roboto](https://github.com/googlefonts/roboto-classic) · [SIL Open Font License](app/src/main/assets/licenses/roboto.txt)
+
+## Release build
+
+Run `./gradlew :app:assembleRelease` with `TVHERE_KEYSTORE` pointing to the release keystore and `TVHERE_STORE_PASSWORD`, `TVHERE_KEY_ALIAS` and `TVHERE_KEY_PASSWORD` set in the environment. Without a keystore Gradle produces an unsigned APK. Verify the signed APK with `apksigner verify` and use the asset name `TvHere.apk` on GitHub Releases.
 
 ## License
 

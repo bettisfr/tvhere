@@ -13,6 +13,16 @@ import java.util.Set;
 import org.junit.Test;
 
 public class ChannelCatalogTest {
+    @Test public void currentListingWinsThenDirectSource() throws Exception {
+        var entries = ChannelCatalog.parse(JSON.replace("Rai1.it", "raiplay:rai-1"));
+        var counts = Map.of("Rai.1.HD..101.it", 131, "raiplay:rai-1", 50);
+        assertEquals("raiplay:rai-1", ChannelCatalog.resolve(entries, counts, counts.keySet()).get(0).guideId());
+        assertEquals("Rai.1.HD..101.it", ChannelCatalog.resolve(entries, counts,
+                Set.of("Rai.1.HD..101.it")).get(0).guideId());
+        assertEquals("raiplay:rai-1", ChannelCatalog.resolve(entries, counts,
+                Set.of("raiplay:rai-1")).get(0).guideId());
+    }
+
     private static final String JSON = "{\"groups\":["
             + "{\"id\":\"sky\",\"channels\":[{\"name\":\"Sky Uno\",\"guide\":[\"Sky.Uno.it\"]}]},"
             + "{\"id\":\"free\",\"channels\":[{\"name\":\"Rai 2\",\"number\":2,\"guide\":[\"Rai.2.HD..102.it\",\"Rai2.it\"],"

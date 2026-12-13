@@ -11,7 +11,7 @@ dependencies {
 }
 
 def buildDate = java.time.LocalDate.now().toString()
-def releaseVersion = '0.0.1'
+def releaseVersion = '0.3.0'
 
 android {
     namespace 'it.tvhere.app'
@@ -20,7 +20,7 @@ android {
         applicationId 'it.tvhere.app'
         minSdk 26
         targetSdk 35
-        versionCode 1
+        versionCode 4
         versionName releaseVersion
         resValue 'string', 'tv_version_name', versionName
         resValue 'string', 'tv_version_date', buildDate
@@ -33,7 +33,20 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
     }
+    signingConfigs {
+        if (System.getenv('TVHERE_KEYSTORE')) {
+            release {
+                storeFile rootProject.file(System.getenv('TVHERE_KEYSTORE'))
+                storePassword System.getenv('TVHERE_STORE_PASSWORD')
+                keyAlias System.getenv('TVHERE_KEY_ALIAS')
+                keyPassword System.getenv('TVHERE_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
+        release {
+            if (System.getenv('TVHERE_KEYSTORE')) signingConfig signingConfigs.release
+        }
         debug {
             applicationIdSuffix '.debug'
             resValue 'bool', 'check_for_release_updates', 'false'

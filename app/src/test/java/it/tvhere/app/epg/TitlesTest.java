@@ -32,4 +32,10 @@ public class TitlesTest {
         assertFalse(Titles.isSeason(0));
         assertFalse(Titles.isSeason(2026));
     }
+
+    @Test public void pictureTitlesIgnorePremiereLabelsOnlyAtTheEnd() {
+        assertEquals("Racconto di una notte", Titles.pictureTitle("Racconto di una notte - PrimaTv"));
+        assertEquals("Film", Titles.pictureTitle("Film – Prima TV"));
+        assertEquals("Prima TV - Speciale", Titles.pictureTitle("Prima TV - Speciale"));
+    }
 }

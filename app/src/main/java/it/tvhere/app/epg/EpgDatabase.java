@@ -15,7 +15,7 @@ import java.util.Map;
 /** The guide on the phone: channels and their programs, replaced as a whole by each new download. */
 public final class EpgDatabase extends SQLiteOpenHelper {
     private static final String NAME = "guide.db";
-    private static final int VERSION = 2;
+    private static final int VERSION = 3;
     /** Programs are kept for a day after they end, for "what did I miss" and late reminders. */
     public static final long KEEP_ENDED_SECONDS = 24 * 3600;
     /**
@@ -46,12 +46,17 @@ public final class EpgDatabase extends SQLiteOpenHelper {
         db.execSQL("CREATE TABLE program (channel_id TEXT NOT NULL, start INTEGER NOT NULL, stop INTEGER NOT NULL,"
                 + " title TEXT NOT NULL, subtitle TEXT, description TEXT, categories TEXT, image TEXT,"
                 + " season INTEGER NOT NULL, episode INTEGER NOT NULL, year TEXT, country TEXT, rating TEXT,"
-                + " premiere INTEGER NOT NULL, directors TEXT, actors TEXT, PRIMARY KEY (channel_id, start))");
+                + " premiere INTEGER NOT NULL, directors TEXT, actors TEXT, replay TEXT, PRIMARY KEY (channel_id, start))");
         db.execSQL("CREATE INDEX program_start ON program (start)");
         db.execSQL("CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT)");
     }
 
     @Override public void onUpgrade(SQLiteDatabase db, int oldVersion, int newVersion) {
+        if (oldVersion == 2) {
+            db.execSQL("ALTER TABLE program ADD COLUMN replay TEXT");
+            db.execSQL("DELETE FROM meta WHERE key IN ('raiplay_checked_at','mediaset_checked_at')");
+            return;
+        }
         db.execSQL("DROP TABLE IF EXISTS channel");
         db.execSQL("DROP TABLE IF EXISTS programme"); // The table's name before version 2.
         db.execSQL("DROP TABLE IF EXISTS program");
@@ -71,7 +76,7 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                 "INSERT OR REPLACE INTO channel (id, name, logo, position) VALUES (?,?,?,?)");
              SQLiteStatement program = db.compileStatement("INSERT OR IGNORE INTO program (channel_id, start, stop,"
                      + " title, subtitle, description, categories, image, season, episode, year, country, rating,"
-                     + " premiere, directors, actors) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+                     + " premiere, directors, actors, replay) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
             // The broadcasters' own schedules are kept: they have their own refresh.
             db.delete("program", "channel_id NOT LIKE '%:%'", null);
             db.delete("channel", null, null);
@@ -91,14 +96,26 @@ public final class EpgDatabase extends SQLiteOpenHelper {
         }
     }
 
-    /** Replaces the schedules of the channels in {@code schedules} only, leaving every other one. */
+    /** Keep cached intervals outside the received listings, including days whose requests failed. */
     public void replaceSchedules(Map<String, List<Program>> schedules, long now) {
         SQLiteDatabase db = getWritableDatabase();
         db.beginTransaction();
         try (SQLiteStatement program = db.compileStatement("INSERT OR IGNORE INTO program (channel_id, start, stop,"
                 + " title, subtitle, description, categories, image, season, episode, year, country, rating,"
-                + " premiere, directors, actors) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
-            for (String id : schedules.keySet()) db.delete("program", "channel_id = ?", new String[]{id});
+                + " premiere, directors, actors, replay) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+            db.delete("program", "channel_id LIKE '%:%' AND stop < ?",
+                    new String[]{Long.toString(now - KEEP_ENDED_SECONDS)});
+            try (SQLiteStatement remove = db.compileStatement(
+                    "DELETE FROM program WHERE channel_id = ? AND start < ? AND stop > ?")) {
+                for (List<Program> listings : schedules.values()) {
+                    for (Program item : listings) {
+                        remove.bindString(1, item.channelId());
+                        remove.bindLong(2, item.stop());
+                        remove.bindLong(3, item.start());
+                        remove.executeUpdateDelete();
+                    }
+                }
+            }
             insert(program, schedules, now - KEEP_ENDED_SECONDS);
             db.setTransactionSuccessful();
         } finally {
@@ -128,6 +145,7 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                     program.bindLong(14, entry.premiere() ? 1 : 0);
                     bindText(program, 15, joined(entry.directors()));
                     bindText(program, 16, joined(entry.actors()));
+                    bindText(program, 17, entry.replayUrl());
                     program.executeInsert();
                 }
             }
@@ -167,7 +185,7 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     }
 
     private static final String PROGRAM_COLUMNS = "channel_id, start, stop, title, subtitle, description,"
-            + " categories, image, season, episode, year, country, rating, premiere, directors, actors";
+            + " categories, image, season, episode, year, country, rating, premiere, directors, actors, replay";
 
     /** A channel's programs that are on at some time between {@code from} and {@code to}, in time order. */
     public List<Program> programs(String channelId, long from, long to) {
@@ -194,13 +212,13 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     public List<String> images(Program program) {
         List<String> images = new ArrayList<>();
         if (program.image() != null && !Titles.isPlaceholderImage(program.image())) images.add(program.image());
-        String title = Titles.clean(program.title());
+        String title = Titles.pictureTitle(program.title());
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT title, image FROM program WHERE start BETWEEN ?"
                 + " AND ? AND image IS NOT NULL", new String[]{Long.toString(program.start() - 300),
                 Long.toString(program.start() + 300)})) {
             while (rows.moveToNext()) {
                 String image = rows.getString(1);
-                if (title.equalsIgnoreCase(Titles.clean(rows.getString(0))) && !images.contains(image)
+                if (title.equalsIgnoreCase(Titles.pictureTitle(rows.getString(0))) && !images.contains(image)
                         && !Titles.isPlaceholderImage(image)) images.add(image);
             }
         }
@@ -210,7 +228,7 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                 new String[]{program.channelId(), "%" + title + "%", Long.toString(program.start())})) {
             while (rows.moveToNext() && images.size() < 6) {
                 String image = rows.getString(1);
-                if (title.equalsIgnoreCase(Titles.clean(rows.getString(0))) && !images.contains(image)
+                if (title.equalsIgnoreCase(Titles.pictureTitle(rows.getString(0))) && !images.contains(image)
                         && !Titles.isPlaceholderImage(image)) images.add(image);
             }
         }
@@ -222,6 +240,28 @@ public final class EpgDatabase extends SQLiteOpenHelper {
         return programs("title = ? AND stop > ? ORDER BY start LIMIT 40", title, Long.toString(from));
     }
 
+    /** Bound every user value separately so that percent and underscore are ordinary text. */
+    public List<Program> search(String query, long now, Map<String, String> channels) {
+        if (channels.isEmpty() || query.isEmpty()) return List.of();
+        List<String> args = new ArrayList<>();
+        args.add(Long.toString(now));
+        args.addAll(channels.keySet());
+        String ids = String.join(",", java.util.Collections.nCopies(channels.size(), "?"));
+        StringBuilder where = new StringBuilder("stop > ? AND channel_id IN (" + ids + ") AND (");
+        for (String column : new String[]{"title", "subtitle", "description", "actors", "directors", "categories"}) {
+            where.append("instr(lower(").append(column).append("), lower(?)) > 0 OR ");
+            args.add(query);
+        }
+        for (Map.Entry<String, String> entry : channels.entrySet()) {
+            if (entry.getValue().toLowerCase(java.util.Locale.ROOT).contains(query.toLowerCase(java.util.Locale.ROOT))) {
+                where.append("channel_id = ? OR ");
+                args.add(entry.getKey());
+            }
+        }
+        where.append("0) ORDER BY start, channel_id");
+        return programs(where.toString(), args.toArray(new String[0]));
+    }
+
     private List<Program> programs(String where, String... args) {
         List<Program> programs = new ArrayList<>();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT " + PROGRAM_COLUMNS + " FROM program WHERE "
@@ -231,7 +271,7 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                         rows.getString(4), rows.getString(5), split(rows.getString(6)), rows.getString(7),
                         rows.getInt(8), rows.getInt(9), rows.getString(10), rows.getString(11),
                         rows.getString(12), rows.getInt(13) == 1, split(rows.getString(14)),
-                        split(rows.getString(15))));
+                        split(rows.getString(15)), rows.getString(16)));
             }
         }
         return programs;

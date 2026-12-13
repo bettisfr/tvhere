@@ -14,7 +14,7 @@ public class ScheduleTest {
 
     private static Program program(String title, long start, long stop) {
         return new Program("Rai1.it", start, stop, title, null, null, List.of(), null, 0, 0, null, null, null,
-                false, List.of(), List.of());
+                false, List.of(), List.of(), null);
     }
 
     private static long rome(String local) {

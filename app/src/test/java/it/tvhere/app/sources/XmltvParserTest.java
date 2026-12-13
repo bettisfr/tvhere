@@ -102,4 +102,11 @@ public class XmltvParserTest {
         assertEquals(epoch("2026-03-29T00:30:00Z"), XmltvParser.time("202603290230 +0200"));
         assertEquals(Long.MIN_VALUE, XmltvParser.time("2026"));
     }
+
+    @Test public void refusesEmptyOrSeverelyReducedGuide() {
+        assertFalse(EpgRefresh.validCoverage(0, 0));
+        assertFalse(EpgRefresh.validCoverage(49, 100));
+        assertTrue(EpgRefresh.validCoverage(50, 100));
+        assertTrue(EpgRefresh.validCoverage(80, 0));
+    }
 }

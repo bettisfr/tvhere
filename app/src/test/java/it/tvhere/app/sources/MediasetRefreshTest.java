@@ -35,4 +35,14 @@ public class MediasetRefreshTest {
         assertEquals(7, series.season());
         assertNull(series.image());
     }
+
+    @Test public void replayRequiresVideoAndBroadcasterHost() throws Exception {
+        String feed = JSON.replace("\"mediasetprogram$displaySeason\":",
+                "\"mediasetprogram$hasVod\":true,\"mediasetprogram$videoPageUrl\":\"//mediasetinfinity.mediaset.it/video/a/b\",\"mediasetprogram$displaySeason\":");
+        assertEquals("https://mediasetinfinity.mediaset.it/video/a/b",
+                MediasetRefresh.parse("test", feed).get(0).withStop(100).replayUrl());
+        assertNull(MediasetRefresh.parse("test", feed.replace("true", "false")).get(0).replayUrl());
+        assertNull(MediasetRefresh.parse("test", feed.replace("//mediasetinfinity.mediaset.it/video/a/b",
+                "https://example.org/video/a")).get(0).replayUrl());
+    }
 }

@@ -9,7 +9,16 @@ public final class Titles {
     /** ...or after it: "Uozzap Cinema - Stag. 20 Ep. 19". */
     private static final Pattern SEASON_SUFFIX = Pattern.compile("\\s*-\\s*Stag\\.\\s*\\d+(\\s*Ep\\.\\s*\\d+)?\\s*$");
 
+    private static final Pattern PREMIERE_SUFFIX = Pattern.compile("(?i)\\s*[-–]\\s*(?:prima\\s*tv|1\\^tv)\\s*$");
+
     private Titles() {}
+
+    /** Match artwork across listings without changing the displayed title. */
+    public static String pictureTitle(String title) {
+        String base = clean(title);
+        String stripped = PREMIERE_SUFFIX.matcher(base).replaceFirst("").trim();
+        return stripped.isEmpty() ? base : stripped;
+    }
 
     public static String clean(String title) {
         if (title == null) return null;
