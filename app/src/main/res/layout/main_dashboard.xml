@@ -153,66 +153,56 @@
         android:background="@color/tv_card"
         android:gravity="center_vertical"
         android:paddingStart="8dp"
-        android:paddingTop="6dp"
+        android:paddingTop="4dp"
         android:paddingEnd="8dp"
-        android:paddingBottom="6dp">
+        android:paddingBottom="4dp">
 
-        <ImageButton
+        <TextView
             android:id="@+id/tab_grid"
             style="@style/TvDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_grid"
-            android:src="@drawable/ic_tab_grid"
+            android:drawableTop="@drawable/ic_tab_grid"
+            android:text="@string/tab_grid"
             android:tooltipText="@string/tab_grid" />
-
-        <ImageButton
-            android:id="@+id/tab_prime"
-            style="@style/TvDashboardTab"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:contentDescription="@string/tab_prime"
-            android:src="@drawable/ic_tab_prime"
-            android:tooltipText="@string/tab_prime" />
-        <ImageButton
+        <TextView
             android:id="@+id/tab_search"
             style="@style/TvDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_search"
-            android:src="@drawable/ic_tab_search"
+            android:drawableTop="@drawable/ic_tab_search"
+            android:text="@string/tab_search"
             android:tooltipText="@string/tab_search" />
-        <ImageButton
+        <TextView
             android:id="@+id/tab_reminders"
             style="@style/TvDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/reminders"
-            android:src="@drawable/ic_tab_reminders"
+            android:drawableTop="@drawable/ic_tab_reminders"
+            android:text="@string/reminders"
             android:tooltipText="@string/reminders" />
 
-        <ImageButton
+        <TextView
             android:id="@+id/tab_channels"
             style="@style/TvDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_channels"
-            android:src="@drawable/ic_tab_channels"
+            android:drawableTop="@drawable/ic_tab_channels"
+            android:text="@string/tab_channels"
             android:tooltipText="@string/tab_channels" />
 
-        <ImageButton
+        <TextView
             android:id="@+id/tab_now"
             style="@style/TvDashboardTab"
             android:layout_width="0dp"
-            android:layout_height="48dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:contentDescription="@string/tab_now"
-            android:src="@drawable/ic_tab_now"
+            android:drawableTop="@drawable/ic_tab_now"
+            android:text="@string/tab_now"
             android:tooltipText="@string/tab_now" />
     </LinearLayout>
 </LinearLayout>

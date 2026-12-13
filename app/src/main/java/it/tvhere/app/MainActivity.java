@@ -59,7 +59,7 @@ public final class MainActivity extends Activity {
     private static final int GRID_DAYS_BACK = 1;
     private static final int GRID_DAYS_AHEAD = 7;
 
-    private enum Tab { NOW, GRID, CHANNELS, PRIME, SEARCH, REMINDERS }
+    private enum Tab { NOW, GRID, CHANNELS, SEARCH, REMINDERS }
 
     private LinearLayout content;
     private ScrollView scroll;
@@ -124,7 +124,7 @@ public final class MainActivity extends Activity {
         scroll = findViewById(R.id.dashboard_scroll);
         gridPanel = findViewById(R.id.grid_panel);
         tabViews = new View[]{findViewById(R.id.tab_now), findViewById(R.id.tab_grid), findViewById(R.id.tab_channels),
-                findViewById(R.id.tab_prime), findViewById(R.id.tab_search), findViewById(R.id.tab_reminders)};
+                findViewById(R.id.tab_search), findViewById(R.id.tab_reminders)};
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setOnClickListener(view -> selectTab(each));
         findViewById(R.id.open_settings).setOnClickListener(view ->
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
@@ -148,7 +148,8 @@ public final class MainActivity extends Activity {
         });
         setUpGrid();
         if (state != null) {
-            tab = Tab.values()[state.getInt("tab", Tab.GRID.ordinal())];
+            int saved = state.getInt("tab", Tab.GRID.ordinal());
+            tab = saved >= 0 && saved < Tab.values().length ? Tab.values()[saved] : Tab.GRID;
             discover.restore(state);
         }
         loadGuide(false);
@@ -343,10 +344,9 @@ public final class MainActivity extends Activity {
             findViewById(R.id.grid_retry).setVisibility(guideFailed && !guideLoading ? View.VISIBLE : View.GONE);
         }
         channelRows.clear();
-        boolean browsing = tab == Tab.PRIME || tab == Tab.SEARCH;
+        boolean browsing = tab == Tab.SEARCH;
         scroll.setVisibility(onGrid || browsing ? View.GONE : View.VISIBLE);
-        discover.display(browsing, tab == Tab.SEARCH, visibleChannels(),
-                Favorites.all(this, catalog));
+        discover.display(browsing, visibleChannels());
         if (browsing) return;
         content.removeAllViews();
         if (onGrid) return;

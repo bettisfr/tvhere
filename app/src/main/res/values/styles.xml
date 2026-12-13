@@ -160,11 +160,19 @@
     </style>
 
     <!-- The Now and Channels tabs at the bottom. -->
-    <style name="TvDashboardTab" parent="@android:style/Widget.Material.ImageButton">
+    <!-- A tab of the bottom bar: its icon with its name below. -->
+    <style name="TvDashboardTab" parent="@android:style/Widget.Material.TextView">
         <item name="android:background">@drawable/tv_tab</item>
-        <item name="android:padding">12dp</item>
-        <item name="android:scaleType">fitCenter</item>
-        <item name="android:tint">@color/tv_accent</item>
+        <item name="android:paddingTop">7dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:drawablePadding">2dp</item>
+        <item name="android:drawableTint">@color/tv_accent</item>
+        <item name="android:gravity">center</item>
+        <item name="android:singleLine">true</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/tv_accent</item>
     </style>
 
     <!-- Settings screens. Their text uses the platform font metrics, unlike the TvText labels. -->

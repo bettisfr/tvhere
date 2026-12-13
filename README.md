@@ -7,7 +7,6 @@ TvHere is an open TV guide for Android, with an enhanced Italian guide and XMLTV
 Italy is selected by default. Choose a different country or territory in Settings → Guide country. Each guide has its own local cache and favorites. International guides use the feed’s channel list and listings. Verified live links are currently available in the Italian catalog. See the [work plan](PLAN.md) for future features.
 
 - **On now** shows favorites, progress and the next program. Swipe sideways to switch between current and upcoming programs.
-- **Prime time** lists programs overlapping 20:30–23:30 in device time, today through seven days ahead. Select a day, category or favorites only. Genre filters rely on broadcaster metadata.
 - **Search** finds current and upcoming programs by title, episode, description, channel, genre, actor or director across visible channels. Tap a grouped title to select a broadcast.
 - **Replay** opens the official RaiPlay or Mediaset Infinity video when the broadcaster supplies a link and marks the video available. Access depends on the broadcaster.
 - **Grid** shows a day across channels. Enable favorites only in Filters, or hide individual channels and packages in Grid and Channels. On now keeps your favorites.
