@@ -12,7 +12,7 @@ Un'app Android con la guida TV dei canali italiani, estendibile ai paesi europei
 - usa solo fonti gratuite, senza account né chiavi API;
 - segue lo stesso stile tecnico di SkyHere (vedi §5).
 
-Nome provvisorio: **TvHere** (`it.tvhere.app`). Repository: `android-epg-schedule`. Si possono cambiare entrambi prima della prima release.
+Nome provvisorio: **TvHere** (`it.tvhere.app`). Repository: `tvhere`. Si possono cambiare entrambi prima della prima release.
 
 ## 2. Il problema delle fonti
 
