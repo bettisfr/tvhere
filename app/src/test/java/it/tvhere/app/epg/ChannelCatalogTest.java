@@ -30,7 +30,7 @@ public class ChannelCatalogTest {
         assertEquals(ChannelCatalog.Group.SKY, listed.get(3).entry().group());
     }
 
-    @Test public void theShippedCatalogueIsConsistent() throws Exception {
+    @Test public void theShippedCatalogIsConsistent() throws Exception {
         String json = new String(Files.readAllBytes(Path.of("src/main/assets/channels-it.json")), java.nio.charset.StandardCharsets.UTF_8);
         List<ChannelCatalog.Entry> entries = ChannelCatalog.parse(json);
         assertTrue(entries.size() >= 60);

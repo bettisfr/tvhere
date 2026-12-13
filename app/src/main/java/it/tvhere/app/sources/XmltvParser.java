@@ -15,14 +15,14 @@ import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
 
 import it.tvhere.app.epg.Channel;
-import it.tvhere.app.epg.Programme;
+import it.tvhere.app.epg.Program;
 
-/** Reads an XMLTV guide as it downloads, passing each channel and programme on without keeping the document. */
+/** Reads an XMLTV guide as it downloads, passing each channel and program on without keeping the document. */
 public final class XmltvParser {
     /** Receives what the guide lists, in document order. */
     public interface Sink {
         void channel(Channel channel);
-        void programme(Programme programme);
+        void program(Program program);
     }
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
@@ -47,8 +47,8 @@ public final class XmltvParser {
                 Channel channel = channel(xml);
                 if (channel != null) sink.channel(channel);
             } else if ("programme".equals(xml.getName())) {
-                Programme programme = programme(xml);
-                if (programme != null) sink.programme(programme);
+                Program program = program(xml);
+                if (program != null) sink.program(program);
             } else {
                 skip(xml);
             }
@@ -78,7 +78,7 @@ public final class XmltvParser {
         return new Channel(id, name == null ? id : name, logo);
     }
 
-    private static Programme programme(XmlPullParser xml) throws XmlPullParserException, IOException {
+    private static Program program(XmlPullParser xml) throws XmlPullParserException, IOException {
         String channel = xml.getAttributeValue(null, "channel");
         long start = time(xml.getAttributeValue(null, "start"));
         long stop = time(xml.getAttributeValue(null, "stop"));
@@ -125,8 +125,8 @@ public final class XmltvParser {
             }
         }
         if (channel == null || title == null || start == Long.MIN_VALUE) return null;
-        if (stop == Long.MIN_VALUE) stop = start; // Normalizing gives it the next programme's start.
-        return new Programme(channel, start, stop, title, subtitle, description, List.copyOf(categories), image,
+        if (stop == Long.MIN_VALUE) stop = start; // Normalizing gives it the next program's start.
+        return new Program(channel, start, stop, title, subtitle, description, List.copyOf(categories), image,
                 season, episode, year, country, rating, premiere, List.copyOf(directors), List.copyOf(actors));
     }
 

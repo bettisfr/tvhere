@@ -6,7 +6,7 @@ Status: phase 2 of the [feasibility study and work plan](PLAN.md) (in Italian). 
 
 ## Data sources
 
-The guide comes from the Italian XMLTV file of epgshare01, which collects the schedules that broadcasters publish. TvHere downloads it straight to the phone and does not redistribute it. Programme details and channel names belong to their broadcasters. [epgshare01](https://epgshare01.online/epgshare01/)
+The guide comes from the Italian XMLTV file of epgshare01, which collects the schedules that broadcasters publish. TvHere downloads it straight to the phone and does not redistribute it. Program details and channel names belong to their broadcasters. [epgshare01](https://epgshare01.online/epgshare01/)
 
 ## Build and run
 

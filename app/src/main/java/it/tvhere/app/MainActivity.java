@@ -25,7 +25,7 @@ import it.tvhere.app.update.GitHubUpdates;
 
 /**
  * The dashboard: the guide's country at the top, the On now and Channels tabs, and settings.
- * Channels lists the main channels in remote order with what each is showing; a card summarises the guide.
+ * Channels lists the main channels in remote order with what each is showing; a card summarizes the guide.
  */
 public final class MainActivity extends Activity {
     private static final int SETTINGS = 1;
@@ -98,10 +98,10 @@ public final class MainActivity extends Activity {
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Guide refresh failed", error);
                 summary = db.summary();
-                if (summary.programmes() == 0) summary = null;
+                if (summary.programs() == 0) summary = null;
             }
             try {
-                listed = ChannelCatalog.resolve(ChannelCatalog.load(this, COUNTRY), db.programmeCounts());
+                listed = ChannelCatalog.resolve(ChannelCatalog.load(this, COUNTRY), db.programCounts());
                 showing = db.onAir(System.currentTimeMillis() / 1000);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Channel list failed", error);
@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
         }
     }
 
-    /** One card per group of channels, each row with the channel's number, name and current programme. */
+    /** One card per group of channels, each row with the channel's number, name and current program. */
     private void addChannels() {
         DateTimeFormatter time = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
         LinearLayout card = null;
@@ -183,7 +183,7 @@ public final class MainActivity extends Activity {
         Locale locale = Locale.forLanguageTag(getString(R.string.app_language_tag));
         DateTimeFormatter day = DateTimeFormatter.ofPattern("d MMM", locale).withZone(ZoneId.systemDefault());
         return getString(R.string.guide_summary, String.format(locale, "%,d", guide.channels()),
-                String.format(locale, "%,d", guide.programmes()), day.format(Instant.ofEpochSecond(guide.first())),
+                String.format(locale, "%,d", guide.programs()), day.format(Instant.ofEpochSecond(guide.first())),
                 day.format(Instant.ofEpochSecond(guide.last())));
     }
 

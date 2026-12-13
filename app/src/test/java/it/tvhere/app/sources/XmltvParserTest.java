@@ -18,11 +18,11 @@ import org.kxml2.io.KXmlParser;
 import org.xmlpull.v1.XmlPullParser;
 
 import it.tvhere.app.epg.Channel;
-import it.tvhere.app.epg.Programme;
+import it.tvhere.app.epg.Program;
 
 public class XmltvParserTest {
     private final List<Channel> channels = new ArrayList<>();
-    private final List<Programme> programmes = new ArrayList<>();
+    private final List<Program> programs = new ArrayList<>();
 
     @Before public void parseFixture() throws Exception {
         try (Reader reader = XmltvParser.withoutByteOrderMark(new InputStreamReader(
@@ -33,7 +33,7 @@ public class XmltvParserTest {
             parser.setInput(reader);
             XmltvParser.parse(parser, new XmltvParser.Sink() {
                 @Override public void channel(Channel channel) { channels.add(channel); }
-                @Override public void programme(Programme programme) { programmes.add(programme); }
+                @Override public void program(Program program) { programs.add(program); }
             });
         }
     }
@@ -50,8 +50,8 @@ public class XmltvParserTest {
         assertNull(channels.get(1).logo());
     }
 
-    @Test public void readsEveryProgrammeDetail() {
-        Programme lastOfUs = programmes.get(2);
+    @Test public void readsEveryProgramDetail() {
+        Program lastOfUs = programs.get(2);
         assertEquals("Sky.Atlantic.it", lastOfUs.channelId());
         assertEquals("The Last of Us", lastOfUs.title());
         assertEquals("Convergenza", lastOfUs.subtitle());
@@ -66,20 +66,20 @@ public class XmltvParserTest {
         assertEquals(List.of("Pedro Pascal", "Bella Ramsey", "Kaitlyn Dever"), lastOfUs.actors());
         assertFalse(lastOfUs.premiere());
         assertNull(lastOfUs.image());
-        assertTrue(programmes.get(3).premiere());
-        assertTrue(programmes.get(0).image().contains("&version="));
+        assertTrue(programs.get(3).premiere());
+        assertTrue(programs.get(0).image().contains("&version="));
     }
 
     @Test public void appliesEachTimestampOffset() {
-        assertEquals(epoch("2026-12-12T08:00:00Z"), programmes.get(0).start());
-        assertEquals(epoch("2026-12-12T09:25:00Z"), programmes.get(0).stop());
+        assertEquals(epoch("2026-12-12T08:00:00Z"), programs.get(0).start());
+        assertEquals(epoch("2026-12-12T09:25:00Z"), programs.get(0).stop());
         // +0100 in the same file: 05:30 in Italy is 04:30 UTC.
-        assertEquals(epoch("2026-12-12T04:30:00Z"), programmes.get(1).start());
+        assertEquals(epoch("2026-12-12T04:30:00Z"), programs.get(1).start());
     }
 
-    @Test public void keepsProgrammesWithoutStopAndDropsUnreadableStarts() {
-        assertEquals(5, programmes.size());
-        Programme open = programmes.get(4);
+    @Test public void keepsProgramsWithoutStopAndDropsUnreadableStarts() {
+        assertEquals(5, programs.size());
+        Program open = programs.get(4);
         assertEquals("Buon Weekend", open.title());
         // No offset means UTC; without a stop it lasts until normalizing gives it one.
         assertEquals(epoch("2026-12-12T06:30:00Z"), open.start());

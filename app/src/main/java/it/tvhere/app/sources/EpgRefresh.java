@@ -17,7 +17,7 @@ import org.xmlpull.v1.XmlPullParser;
 
 import it.tvhere.app.epg.Channel;
 import it.tvhere.app.epg.EpgDatabase;
-import it.tvhere.app.epg.Programme;
+import it.tvhere.app.epg.Program;
 import it.tvhere.app.epg.Schedule;
 import it.tvhere.app.net.HttpText;
 import it.tvhere.app.net.HttpText.Validators;
@@ -45,13 +45,13 @@ public final class EpgRefresh {
         String checked = db.meta("checked_at");
         boolean recent = checked != null && now >= Long.parseLong(checked)
                 && now - Long.parseLong(checked) < CHECK_INTERVAL_MS && country.equals(db.meta("country"));
-        if (!force && recent && db.summary().programmes() > 0) return db.summary();
-        boolean reuse = country.equals(db.meta("country")) && db.summary().programmes() > 0;
+        if (!force && recent && db.summary().programs() > 0) return db.summary();
+        boolean reuse = country.equals(db.meta("country")) && db.summary().programs() > 0;
         Validators known = reuse ? new Validators(db.meta("etag"), db.meta("modified")) : Validators.NONE;
         long started = System.nanoTime();
         Validators fresh = HttpText.streamIfChanged(url(country), TIMEOUT_MS, known, (body, validators) -> {
             List<Channel> channels = new ArrayList<>();
-            Map<String, List<Programme>> schedules = new HashMap<>();
+            Map<String, List<Program>> schedules = new HashMap<>();
             try (Reader reader = XmltvParser.withoutByteOrderMark(new InputStreamReader(
                     new GZIPInputStream(body, 1 << 16), StandardCharsets.UTF_8))) {
                 XmlPullParser xml = Xml.newPullParser();
@@ -60,13 +60,13 @@ public final class EpgRefresh {
                     @Override public void channel(Channel channel) {
                         channels.add(channel);
                     }
-                    @Override public void programme(Programme programme) {
-                        schedules.computeIfAbsent(programme.channelId(), id -> new ArrayList<>()).add(programme);
+                    @Override public void program(Program program) {
+                        schedules.computeIfAbsent(program.channelId(), id -> new ArrayList<>()).add(program);
                     }
                 });
             }
-            Map<String, List<Programme>> normalized = new LinkedHashMap<>();
-            for (Map.Entry<String, List<Programme>> entry : schedules.entrySet()) {
+            Map<String, List<Program>> normalized = new LinkedHashMap<>();
+            for (Map.Entry<String, List<Program>> entry : schedules.entrySet()) {
                 normalized.put(entry.getKey(), Schedule.normalize(entry.getValue()));
             }
             db.replace(channels, normalized, now / 1000);

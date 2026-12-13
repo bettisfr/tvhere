@@ -14,7 +14,7 @@
     <string name="country_italy">Italy</string>
 
     <string name="now_coming_title">On now</string>
-    <string name="now_coming_body">What is on now and next on your favourite channels arrives in the next version.</string>
+    <string name="now_coming_body">What is on now and next on your favorite channels arrives in the next version.</string>
 
     <string name="group_free">Free-to-air</string>
     <string name="group_sky">Sky</string>
@@ -25,7 +25,7 @@
     <string name="guide_title">TV guide</string>
     <string name="guide_loading">Downloading the TV guide…</string>
     <string name="guide_failed">Could not download the TV guide.</string>
-    <string name="guide_summary">%1$s channels and %2$s programmes, from %3$s to %4$s.</string>
+    <string name="guide_summary">%1$s channels and %2$s programs, from %3$s to %4$s.</string>
 
     <string name="settings">Settings</string>
     <string name="settings_back">Back</string>

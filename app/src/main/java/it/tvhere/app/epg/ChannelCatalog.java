@@ -18,7 +18,7 @@ import java.util.Map;
 /**
  * The channels a viewer expects, in the order of their remote: the free-to-air channels by their number,
  * then the pay channels. Each names the guide channels that may carry its schedule; the guide often lists
- * one channel more than once, so the one with the most programmes is used.
+ * one channel more than once, so the one with the most programs is used.
  */
 public final class ChannelCatalog {
     public enum Group { FREE, SKY, DAZN }
@@ -26,7 +26,7 @@ public final class ChannelCatalog {
     /** {@code number} is the free-to-air channel number, 0 for pay channels. */
     public record Entry(String name, int number, Group group, List<String> guideIds) {}
 
-    /** A catalogue channel and the guide channel that carries its schedule, null when none does. */
+    /** A catalog channel and the guide channel that carries its schedule, null when none does. */
     public record Listed(Entry entry, String guideId) {}
 
     private ChannelCatalog() {}
@@ -61,16 +61,16 @@ public final class ChannelCatalog {
     }
 
     /**
-     * Pairs each entry with its guide channel, given how many programmes each guide channel has.
-     * Free-to-air channels come first by number; the others keep the catalogue's order.
+     * Pairs each entry with its guide channel, given how many programs each guide channel has.
+     * Free-to-air channels come first by number; the others keep the catalog's order.
      */
-    public static List<Listed> resolve(List<Entry> entries, Map<String, Integer> programmeCounts) {
+    public static List<Listed> resolve(List<Entry> entries, Map<String, Integer> programCounts) {
         List<Listed> listed = new ArrayList<>(entries.size());
         for (Entry entry : entries) {
             String best = null;
             int most = 0;
             for (String id : entry.guideIds()) {
-                int count = programmeCounts.getOrDefault(id, 0);
+                int count = programCounts.getOrDefault(id, 0);
                 if (count > most) {
                     most = count;
                     best = id;
