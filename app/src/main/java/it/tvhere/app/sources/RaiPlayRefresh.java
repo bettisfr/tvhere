@@ -1,0 +1,129 @@
+package it.tvhere.app.sources;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import it.tvhere.app.epg.ChannelCatalog;
+import it.tvhere.app.epg.EpgDatabase;
+import it.tvhere.app.epg.Program;
+import it.tvhere.app.epg.Schedule;
+import it.tvhere.app.net.HttpText;
+
+/**
+ * Schedules of RaiPlay's streaming-only channels, which the XMLTV guide lacks, from RaiPlay's own daily
+ * schedule files. A catalog channel takes them with a guide id such as "raiplay:raiplay-sport-1".
+ * Blocking: call from {@link it.tvhere.app.net.Background#IO}.
+ */
+public final class RaiPlayRefresh {
+    private static final String BASE = "https://www.raiplay.it/palinsesto/app/";
+    private static final ZoneId ROME = ZoneId.of("Europe/Rome");
+    private static final DateTimeFormatter FILE_DAY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
+    private static final DateTimeFormatter EVENT_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
+    private static final long CHECK_INTERVAL_MS = TimeUnit.HOURS.toMillis(6);
+    private static final int DAYS_BACK = 1;
+    private static final int DAYS_AHEAD = 5;
+    private static final int TIMEOUT_MS = 20_000;
+
+    private RaiPlayRefresh() {}
+
+    public static void refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
+        long now = System.currentTimeMillis();
+        String checked = db.meta("raiplay_checked_at");
+        if (!force && checked != null && now >= Long.parseLong(checked)
+                && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return;
+        LocalDate today = LocalDate.now(ROME);
+        Map<String, List<Program>> schedules = new HashMap<>();
+        for (ChannelCatalog.Entry entry : entries) {
+            for (String id : entry.guideIds()) {
+                if (!id.startsWith(EpgDatabase.RAIPLAY_PREFIX)) continue;
+                String slug = id.substring(EpgDatabase.RAIPLAY_PREFIX.length());
+                List<Program> programs = new ArrayList<>();
+                boolean any = false;
+                for (int offset = -DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
+                    String address = BASE + slug + "/" + FILE_DAY.format(today.plusDays(offset)) + ".json";
+                    try {
+                        programs.addAll(parse(id, HttpText.read(address, TIMEOUT_MS, "User-Agent", "TvHere (Android)")));
+                        any = true;
+                    } catch (Exception error) {
+                        android.util.Log.w("TvHere", "RaiPlay schedule failed: " + address + " " + error);
+                    }
+                }
+                if (any) schedules.put(id, Schedule.normalize(programs));
+            }
+        }
+        if (!schedules.isEmpty()) db.replaceSchedules(schedules, now / 1000);
+        db.setMeta("raiplay_checked_at", Long.toString(now));
+    }
+
+    /** One day's schedule file of a channel. Times are Italian. */
+    static List<Program> parse(String channelId, String json) throws JSONException {
+        JSONArray events = new JSONObject(json).optJSONArray("events");
+        List<Program> programs = new ArrayList<>();
+        if (events == null) return programs;
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject event = events.getJSONObject(i);
+            String name = text(event, "name");
+            if (name == null) continue;
+            long start;
+            try {
+                start = LocalDateTime.parse(event.getString("date") + " " + event.getString("hour"), EVENT_TIME)
+                        .atZone(ROME).toEpochSecond();
+            } catch (RuntimeException unreadable) {
+                continue;
+            }
+            long stop = start + seconds(event.optString("duration"));
+            int season = number(event.optString("season"));
+            int episode = number(event.optString("episode"));
+            JSONObject program = event.optJSONObject("program");
+            String series = program == null ? null : text(program, "name");
+            String subtitle = text(event, "episode_title");
+            // An episode of a series: the series' name, the episode as the subtitle. Else the full name.
+            String title = episode > 0 && series != null && subtitle != null ? series : name;
+            if (title.equals(name) && subtitle != null && name.contains(subtitle)) subtitle = null;
+            JSONObject dfp = event.optJSONObject("dfp");
+            String typology = dfp == null ? null : text(dfp, "escaped_typology_name");
+            String image = text(event, "image");
+            if (image != null && image.startsWith("/")) image = "https://www.raiplay.it" + image;
+            else if (image != null && !image.startsWith("https://")) image = null;
+            programs.add(new Program(channelId, start, stop, title, subtitle, text(event, "description"),
+                    typology == null ? List.of() : List.of(typology), image, season, episode, null, null, null,
+                    false, List.of(), List.of()));
+        }
+        return programs;
+    }
+
+    private static String text(JSONObject object, String key) {
+        String value = object.optString(key, "").trim();
+        return value.isEmpty() || value.equals("null") ? null : value;
+    }
+
+    private static int number(String value) {
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException none) {
+            return 0;
+        }
+    }
+
+    /** "04:20:00" in seconds; 0 when unreadable. */
+    static long seconds(String duration) {
+        String[] parts = duration.split(":");
+        if (parts.length != 3) return 0;
+        try {
+            return Long.parseLong(parts[0]) * 3600 + Long.parseLong(parts[1]) * 60 + Long.parseLong(parts[2]);
+        } catch (NumberFormatException none) {
+            return 0;
+        }
+    }
+}

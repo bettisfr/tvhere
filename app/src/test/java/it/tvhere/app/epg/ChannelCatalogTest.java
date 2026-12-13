@@ -51,7 +51,8 @@ public class ChannelCatalogTest {
         // Live links only for free-to-air channels, on their broadcasters' own sites.
         for (ChannelCatalog.Entry entry : entries) {
             if (entry.live() == null) continue;
-            assertEquals(entry.name(), ChannelCatalog.Group.FREE, entry.group());
+            assertTrue(entry.name(), entry.group() == ChannelCatalog.Group.FREE
+                    || entry.group() == ChannelCatalog.Group.RAIPLAY);
             assertTrue(entry.live(), entry.live().matches("https://(www\\.raiplay\\.it|mediasetinfinity\\.mediaset\\.it"
                     + "|www\\.la7play\\.it|www\\.tv8\\.it|www\\.cielotv\\.it|tg24\\.sky\\.it)/.+"));
         }

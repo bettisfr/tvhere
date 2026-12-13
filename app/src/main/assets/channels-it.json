@@ -396,6 +396,46 @@
    ]
   },
   {
+   "id": "raiplay",
+   "channels": [
+    {
+     "name": "RaiPlay Sport 1",
+     "guide": [
+      "raiplay:raiplay-sport-1"
+     ],
+     "live": "https://www.raiplay.it/dirette/raiplaysport1"
+    },
+    {
+     "name": "RaiPlay Sport 2",
+     "guide": [
+      "raiplay:raiplay-sport-2"
+     ],
+     "live": "https://www.raiplay.it/dirette/raiplaysport2"
+    },
+    {
+     "name": "RaiPlay Sport 3",
+     "guide": [
+      "raiplay:raiplay-sport-3"
+     ],
+     "live": "https://www.raiplay.it/dirette/raiplaysport3"
+    },
+    {
+     "name": "Rai 4K",
+     "guide": [
+      "raiplay:rai-4k"
+     ],
+     "live": "https://www.raiplay.it/dirette/rai4k"
+    },
+    {
+     "name": "Italiana",
+     "guide": [
+      "raiplay:italiana"
+     ],
+     "live": "https://www.raiplay.it/dirette/italiana"
+    }
+   ]
+  },
+  {
    "id": "sky",
    "channels": [
     {

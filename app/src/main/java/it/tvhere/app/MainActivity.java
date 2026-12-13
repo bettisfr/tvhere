@@ -191,6 +191,11 @@ public final class MainActivity extends Activity {
                 if (summary.programs() == 0) summary = null;
             }
             try {
+                it.tvhere.app.sources.RaiPlayRefresh.refresh(db, ChannelCatalog.load(this, COUNTRY), force);
+            } catch (Exception error) {
+                android.util.Log.w("TvHere", "RaiPlay refresh failed", error);
+            }
+            try {
                 entries = ChannelCatalog.load(this, COUNTRY);
                 listed = ChannelCatalog.resolve(entries, db.programCounts());
             } catch (Exception error) {
@@ -420,8 +425,9 @@ public final class MainActivity extends Activity {
         int number = channel.entry().number();
         ((TextView) row.findViewById(R.id.now_channel)).setText(
                 (number > 0 ? number + "  " : "") + channel.entry().name());
+        // What comes next is not on yet: no LIVE badge there.
         it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.now_live), this, channel.entry().name(),
-                channel.entry().live());
+                showNext ? null : channel.entry().live());
         Schedule.NowNext showing = channel.guideId() == null ? null : nowNext.get(channel.guideId());
         TextView title = row.findViewById(R.id.now_title);
         TextView next = row.findViewById(R.id.now_next);
@@ -578,6 +584,12 @@ public final class MainActivity extends Activity {
                 List<ChannelCatalog.Listed> shown = gridChannels();
                 if (row < shown.size()) openChannel(shown.get(row));
             }
+
+            @Override public void onLive(int row) {
+                List<ChannelCatalog.Listed> shown = gridChannels();
+                if (row < shown.size()) it.tvhere.app.dashboard.LiveLinks.open(MainActivity.this,
+                        shown.get(row).entry().live());
+            }
         });
         LinearLayout days = findViewById(R.id.grid_days);
         LocalDate today = LocalDate.now(times.zone());
@@ -623,7 +635,7 @@ public final class MainActivity extends Activity {
             for (ChannelCatalog.Listed channel : shown) {
                 int number = channel.entry().number();
                 rows.add(new EpgGrid.Row(number > 0 ? Integer.toString(number) : "", channel.entry().name(),
-                        db.programs(channel.guideId(), from, to)));
+                        db.programs(channel.guideId(), from, to), channel.entry().live() != null));
             }
             runOnUiThread(() -> {
                 if (isDestroyed() || request != gridGeneration) return;
@@ -689,6 +701,7 @@ public final class MainActivity extends Activity {
     private int groupName(ChannelCatalog.Group group) {
         return switch (group) {
             case FREE -> R.string.group_free;
+            case RAIPLAY -> R.string.group_raiplay;
             case SKY -> R.string.group_sky;
             case DAZN -> R.string.group_dazn;
         };

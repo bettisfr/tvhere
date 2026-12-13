@@ -18,6 +18,8 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     private static final int VERSION = 2;
     /** Programs are kept for a day after they end, for "what did I miss" and late reminders. */
     public static final long KEEP_ENDED_SECONDS = 24 * 3600;
+    /** Guide ids of channels whose schedules come from RaiPlay rather than the XMLTV guide. */
+    public static final String RAIPLAY_PREFIX = "raiplay:";
 
     public record Summary(int channels, int programs, long first, long last) {}
 
@@ -66,7 +68,8 @@ public final class EpgDatabase extends SQLiteOpenHelper {
              SQLiteStatement program = db.compileStatement("INSERT OR IGNORE INTO program (channel_id, start, stop,"
                      + " title, subtitle, description, categories, image, season, episode, year, country, rating,"
                      + " premiere, directors, actors) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
-            db.delete("program", null, null);
+            // RaiPlay's own schedules are kept: they have their own refresh.
+            db.delete("program", "channel_id NOT LIKE ?", new String[]{RAIPLAY_PREFIX + "%"});
             db.delete("channel", null, null);
             int position = 0;
             for (Channel entry : channels) {
@@ -77,6 +80,30 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                 channel.bindLong(4, position++);
                 channel.executeInsert();
             }
+            insert(program, schedules, oldest);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    /** Replaces the schedules of the channels in {@code schedules} only, leaving every other one. */
+    public void replaceSchedules(Map<String, List<Program>> schedules, long now) {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try (SQLiteStatement program = db.compileStatement("INSERT OR IGNORE INTO program (channel_id, start, stop,"
+                + " title, subtitle, description, categories, image, season, episode, year, country, rating,"
+                + " premiere, directors, actors) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
+            for (String id : schedules.keySet()) db.delete("program", "channel_id = ?", new String[]{id});
+            insert(program, schedules, now - KEEP_ENDED_SECONDS);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+    }
+
+    private static void insert(SQLiteStatement program, Map<String, List<Program>> schedules, long oldest) {
+        {
             for (List<Program> schedule : schedules.values()) {
                 for (Program entry : schedule) {
                     if (entry.stop() < oldest) continue;
@@ -100,9 +127,6 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                     program.executeInsert();
                 }
             }
-            db.setTransactionSuccessful();
-        } finally {
-            db.endTransaction();
         }
     }
 

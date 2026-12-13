@@ -21,7 +21,8 @@ import java.util.Map;
  * one channel more than once, so the one with the most programs is used.
  */
 public final class ChannelCatalog {
-    public enum Group { FREE, SKY, DAZN }
+    /** RAIPLAY: RaiPlay's streaming-only channels, whose schedules come from RaiPlay itself. */
+    public enum Group { FREE, RAIPLAY, SKY, DAZN }
 
     /**
      * {@code number} is the free-to-air channel number, 0 for pay channels. {@code live} is the broadcaster's

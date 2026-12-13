@@ -24,12 +24,16 @@ import it.tvhere.app.ui.Times;
  * lasts, and a line at the current time. It scrolls both ways; the channel column and the time ruler stay put.
  */
 public final class EpgGrid extends View {
-    /** A channel's row: its number (may be empty), its name and the day's programs in time order. */
-    public record Row(String number, String name, List<Program> programs) {}
+    /**
+     * A channel's row: its number (may be empty), its name, the day's programs in time order, and whether
+     * it has a free live stream, shown as a LIVE badge.
+     */
+    public record Row(String number, String name, List<Program> programs, boolean live) {}
 
     public interface Listener {
         void onProgram(Program program);
         void onChannel(int row);
+        void onLive(int row);
     }
 
     private final float density;
@@ -49,6 +53,9 @@ public final class EpgGrid extends View {
     private final TextPaint title = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint number = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint liveText = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint liveBadge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF liveBox = new android.graphics.RectF();
     private final RectF box = new RectF();
 
     private final OverScroller scroller;
@@ -90,6 +97,11 @@ public final class EpgGrid extends View {
         number.setColor(context.getColor(R.color.tv_accent));
         number.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
         number.setTypeface(medium);
+        liveText.setColor(0xffffffff);
+        liveText.setTextSize(9 * getResources().getDisplayMetrics().scaledDensity);
+        liveText.setTypeface(medium);
+        liveText.setLetterSpacing(0.08f);
+        liveBadge.setColor(0xffd93a3f);
         setBackgroundColor(context.getColor(R.color.tv_background));
         scroller = new OverScroller(context);
         gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
@@ -181,6 +193,13 @@ public final class EpgGrid extends View {
         int row = (int) ((y - rulerHeight + scrollTop) / rowHeight);
         if (row < 0 || row >= rows.size()) return;
         if (x < channelWidth) {
+            float top = rulerHeight + row * rowHeight - scrollTop;
+            // The LIVE badge sits at the top right of the cell; a generous area around it opens the stream.
+            if (rows.get(row).live() && x > channelWidth - liveWidth() - pad - 10 * density
+                    && y < top + rowHeight * 0.55f) {
+                listener.onLive(row);
+                return;
+            }
             listener.onChannel(row);
             return;
         }
@@ -260,6 +279,14 @@ public final class EpgGrid extends View {
             Row row = rows.get(r);
             float room = channelWidth - 2 * pad;
             if (!row.number().isEmpty()) canvas.drawText(row.number(), pad, top + textBase - 6 * density, number);
+            if (row.live()) {
+                float w = liveWidth();
+                float h = 15 * density;
+                float bottom = top + textBase - 3 * density;
+                liveBox.set(channelWidth - pad - w, bottom - h, channelWidth - pad, bottom);
+                canvas.drawRoundRect(liveBox, h / 2, h / 2, liveBadge);
+                canvas.drawText("LIVE", liveBox.left + 6 * density, liveBox.bottom - 4.5f * density, liveText);
+            }
             CharSequence name = TextUtils.ellipsize(row.name(), title, room, TextUtils.TruncateAt.END);
             canvas.drawText(name, 0, name.length(), pad, top + textBase + (row.number().isEmpty() ? 5 : 12) * density,
                     title);
@@ -269,6 +296,10 @@ public final class EpgGrid extends View {
         canvas.drawRect(0, 0, channelWidth, rulerHeight, background);
         canvas.drawLine(0, rulerHeight, width, rulerHeight, tick);
         canvas.drawLine(channelWidth, 0, channelWidth, height, tick);
+    }
+
+    private float liveWidth() {
+        return liveText.measureText("LIVE") + 12 * density;
     }
 
     private Paint dimPaint;

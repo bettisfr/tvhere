@@ -22,13 +22,16 @@ public final class LiveLinks {
         }
         badge.setVisibility(View.VISIBLE);
         badge.setContentDescription(activity.getString(R.string.live_watch, channel));
-        badge.setOnClickListener(view -> {
-            try {
-                // A broadcaster's app, when installed, may take the link; else the browser opens it.
-                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(live)));
-            } catch (ActivityNotFoundException none) {
-                Toast.makeText(activity, R.string.no_browser, Toast.LENGTH_SHORT).show();
-            }
-        });
+        badge.setOnClickListener(view -> open(activity, live));
+    }
+
+    /** Opens a live page: a broadcaster's app, when installed, may take the link; else the browser does. */
+    public static void open(Activity activity, String live) {
+        if (live == null) return;
+        try {
+            activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(live)));
+        } catch (ActivityNotFoundException none) {
+            Toast.makeText(activity, R.string.no_browser, Toast.LENGTH_SHORT).show();
+        }
     }
 }
