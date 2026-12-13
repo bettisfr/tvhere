@@ -24,13 +24,14 @@
 
         <ImageButton
             android:id="@+id/refresh_guide"
-            android:layout_width="48dp"
-            android:layout_height="48dp"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
             android:background="?android:attr/selectableItemBackgroundBorderless"
             android:contentDescription="@string/refresh_guide"
-            android:tooltipText="@string/refresh_guide"
-            android:tint="?android:attr/textColorPrimary"
-            android:src="@android:drawable/ic_popup_sync" />
+            android:padding="11dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_refresh"
+            android:tooltipText="@string/refresh_guide" />
 
         <ImageButton
             android:id="@+id/open_filters"
