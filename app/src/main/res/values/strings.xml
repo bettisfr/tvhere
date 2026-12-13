@@ -25,7 +25,7 @@
     <string name="favorite_remove">Remove from favorites</string>
     <string name="now_next">Next %1$s · %2$s</string>
     <string name="now_no_favorites">Tap the star next to a channel, in Channels or in its schedule, to see it here.</string>
-    <string name="now_favorites_hint">Tap a program for its details; touch and hold for the channel\'s schedule. Stars in Channels choose what appears here.</string>
+    <string name="now_favorites_hint">Swipe sideways to switch between Now and Up next. Tap a program for its details, or the channel name for its schedule. Touch and hold to drag a channel to another place.</string>
     <string name="day_today">Today</string>
     <string name="day_tomorrow">Tomorrow</string>
     <string name="day_yesterday">Yesterday</string>
@@ -44,6 +44,17 @@
     <string name="program_no_calendar">No calendar app available</string>
     <string name="program_share">Share</string>
 
+    <string name="favorites_title">Favorites</string>
+    <string name="favorites_edit">Edit</string>
+    <string name="favorites_edit_title">Favorite channels</string>
+    <string name="favorites_edit_hint">You can also touch and hold a channel in On now and drag it. Add channels with the star in Channels.</string>
+    <string name="favorites_move_up">Move up</string>
+    <string name="favorites_move_down">Move down</string>
+    <string name="favorites_done">Done</string>
+    <string name="now_mode_now">Now</string>
+    <string name="now_mode_next">Up next</string>
+    <string name="now_starts_in">Starts in %1$s</string>
+    <string name="now_starting">Starting now</string>
     <string name="group_free">Free-to-air</string>
     <string name="group_sky">Sky</string>
     <string name="group_dazn">DAZN</string>

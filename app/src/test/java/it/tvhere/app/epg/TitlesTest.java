@@ -10,6 +10,7 @@ public class TitlesTest {
     @Test public void dropsTheSeasonInFrontOfTheTitle() {
         assertEquals("Scena Aperta", Titles.clean("Stag. 2026 - Scena Aperta"));
         assertEquals("Uozzap Cinema", Titles.clean("Stag. 19 - Uozzap Cinema"));
+        assertEquals("Uozzap Cinema", Titles.clean("Uozzap Cinema - Stag. 20 Ep. 19"));
         assertEquals("Evolution - Il viaggio di Darwin", Titles.clean("Stag. 2026 - Evolution - Il viaggio di Darwin"));
     }
 

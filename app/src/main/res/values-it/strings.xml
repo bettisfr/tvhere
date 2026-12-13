@@ -24,7 +24,7 @@
     <string name="favorite_remove">Rimuovi dai preferiti</string>
     <string name="now_next">Dopo %1$s · %2$s</string>
     <string name="now_no_favorites">Tocca la stella accanto a un canale, in Canali o nel suo palinsesto, per vederlo qui.</string>
-    <string name="now_favorites_hint">Tocca un programma per i dettagli; tieni premuto per il palinsesto del canale. Le stelle in Canali scelgono cosa compare qui.</string>
+    <string name="now_favorites_hint">Scorri di lato per passare da Ora ad A seguire. Tocca un programma per i dettagli, o il nome del canale per il palinsesto. Tieni premuto per trascinare un canale in un altro posto.</string>
     <string name="day_today">Oggi</string>
     <string name="day_tomorrow">Domani</string>
     <string name="day_yesterday">Ieri</string>
@@ -43,6 +43,17 @@
     <string name="program_no_calendar">Nessuna app di calendario disponibile</string>
     <string name="program_share">Condividi</string>
 
+    <string name="favorites_title">Preferiti</string>
+    <string name="favorites_edit">Modifica</string>
+    <string name="favorites_edit_title">Canali preferiti</string>
+    <string name="favorites_edit_hint">Puoi anche tenere premuto un canale in In onda e trascinarlo. Aggiungi canali con la stella in Canali.</string>
+    <string name="favorites_move_up">Sposta su</string>
+    <string name="favorites_move_down">Sposta giù</string>
+    <string name="favorites_done">Fatto</string>
+    <string name="now_mode_now">Ora</string>
+    <string name="now_mode_next">A seguire</string>
+    <string name="now_starts_in">Tra %1$s</string>
+    <string name="now_starting">Sta iniziando</string>
     <string name="group_free">Digitale terrestre</string>
     <string name="group_sky">Sky</string>
     <string name="group_dazn">DAZN</string>

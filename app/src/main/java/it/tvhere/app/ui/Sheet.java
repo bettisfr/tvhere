@@ -121,6 +121,11 @@ public final class Sheet {
         return button;
     }
 
+    /** Runs {@code action} when the panel closes, however it closes. */
+    public void onDismiss(Runnable action) {
+        dialog.setOnDismissListener(ignored -> action.run());
+    }
+
     public void show() {
         if (buttons.getChildCount() == 0) buttons.setVisibility(View.GONE);
         dialog.show();

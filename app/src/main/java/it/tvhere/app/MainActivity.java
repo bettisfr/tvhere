@@ -75,6 +75,11 @@ public final class MainActivity extends Activity {
     private Map<String, Schedule.NowNext> nowNext = Map.of();
     private Set<ChannelCatalog.Group> hiddenGroups = EnumSet.noneOf(ChannelCatalog.Group.class);
     private boolean guideLoading;
+    /** A favorite is being dragged in On now: the list is not redrawn under the finger. */
+    private boolean dragging;
+    /** On now shows what follows on each favorite instead of what is on. */
+    private boolean showNext;
+    private android.view.GestureDetector swipes;
     private boolean guideFailed;
     private int appliedTheme;
     private int appliedLanguage;
@@ -113,10 +118,36 @@ public final class MainActivity extends Activity {
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
         findViewById(R.id.open_filters).setOnClickListener(view -> showFilters());
         hiddenGroups = loadHiddenGroups();
+        content.setOnDragListener(this::onFavoriteDrag);
+        swipes = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onFling(android.view.MotionEvent first, android.view.MotionEvent last,
+                                             float vx, float vy) {
+                if (first == null || tab != Tab.NOW || dragging) return false;
+                float dx = last.getX() - first.getX();
+                float dy = last.getY() - first.getY();
+                float least = 60 * getResources().getDisplayMetrics().density;
+                if (Math.abs(dx) < least || Math.abs(dx) < Math.abs(dy) * 2) return false;
+                setShowNext(dx < 0);
+                return true;
+            }
+        });
         setUpGrid();
         if (state != null) tab = Tab.values()[state.getInt("tab", 0)];
         loadGuide(false);
         if (getResources().getBoolean(R.bool.check_for_release_updates)) GitHubUpdates.checkAutomatically(this);
+    }
+
+    /** A sideways swipe in On now switches between what is on and what follows. */
+    @Override public boolean dispatchTouchEvent(android.view.MotionEvent event) {
+        if (swipes != null && tab == Tab.NOW) swipes.onTouchEvent(event);
+        return super.dispatchTouchEvent(event);
+    }
+
+    private void setShowNext(boolean next) {
+        if (showNext == next) return;
+        showNext = next;
+        render();
+        scroll.scrollTo(0, 0);
     }
 
     @Override protected void onResume() {
@@ -191,7 +222,7 @@ public final class MainActivity extends Activity {
 
     /** Reads what is on again, for the progress bars and when a program ends. */
     private void refreshNow() {
-        if (channels.isEmpty() || tab == Tab.GRID) return;
+        if (channels.isEmpty() || tab == Tab.GRID || dragging) return;
         List<ChannelCatalog.Listed> listed = channels;
         EpgDatabase db = EpgDatabase.get(this);
         Background.IO.execute(() -> {
@@ -236,7 +267,9 @@ public final class MainActivity extends Activity {
         for (ChannelCatalog.Listed channel : channels) byName.put(channel.entry().name(), channel);
         long now = System.currentTimeMillis() / 1000;
         int shown = 0;
-        for (String name : Favorites.all(this, catalog)) {
+        List<String> favorites = Favorites.all(this, catalog);
+        if (!favorites.isEmpty()) content.addView(favoritesHeader());
+        for (String name : favorites) {
             ChannelCatalog.Listed channel = byName.get(name);
             if (channel == null) continue;
             content.addView(nowRow(channel, now));
@@ -244,6 +277,142 @@ public final class MainActivity extends Activity {
         }
         if (shown == 0) addCard(getString(R.string.tab_now), getString(R.string.now_no_favorites), null);
         else addFooter(getString(R.string.now_favorites_hint));
+    }
+
+    /**
+     * Moves the dragged favorite among the others as the finger passes their middles, scrolls near the
+     * edges, and keeps the new order when it is let go.
+     */
+    private boolean onFavoriteDrag(View view, android.view.DragEvent event) {
+        if (!(event.getLocalState() instanceof View dragged) || dragged.getParent() != content) return false;
+        switch (event.getAction()) {
+            case android.view.DragEvent.ACTION_DRAG_STARTED:
+                return true;
+            case android.view.DragEvent.ACTION_DRAG_LOCATION: {
+                float y = event.getY();
+                List<View> rows = new ArrayList<>();
+                for (int i = 0; i < content.getChildCount(); i++) {
+                    View child = content.getChildAt(i);
+                    if (child.getTag() instanceof String) rows.add(child);
+                }
+                int first = content.indexOfChild(rows.get(0));
+                int target = first;
+                for (View row : rows) {
+                    if (row == dragged) continue;
+                    if (y > row.getTop() + row.getHeight() / 2f) target = content.indexOfChild(row) + 1;
+                }
+                int from = content.indexOfChild(dragged);
+                if (target > from) target--;
+                if (target != from) {
+                    content.removeView(dragged);
+                    content.addView(dragged, target);
+                }
+                float edge = 72 * getResources().getDisplayMetrics().density;
+                float inView = y - scroll.getScrollY();
+                if (inView < edge) scroll.scrollBy(0, -Math.round(edge / 4));
+                else if (inView > scroll.getHeight() - edge) scroll.scrollBy(0, Math.round(edge / 4));
+                return true;
+            }
+            case android.view.DragEvent.ACTION_DROP:
+                return true;
+            case android.view.DragEvent.ACTION_DRAG_ENDED: {
+                dragged.setAlpha(1);
+                dragging = false;
+                List<String> order = new ArrayList<>();
+                for (int i = 0; i < content.getChildCount(); i++) {
+                    if (content.getChildAt(i).getTag() instanceof String name) order.add(name);
+                }
+                // Favorites without a row (a channel gone from the catalog) keep their place at the end.
+                for (String name : Favorites.all(this, catalog)) if (!order.contains(name)) order.add(name);
+                Favorites.save(this, order);
+                return true;
+            }
+            default:
+                return true;
+        }
+    }
+
+    /** "Favorites" with an Edit button that opens the reordering panel. */
+    private View favoritesHeader() {
+        LinearLayout header = new LinearLayout(this);
+        header.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        int padding = Math.round(4 * getResources().getDisplayMetrics().density);
+        header.setPadding(0, 0, 0, padding * 2);
+        LinearLayout modes = new LinearLayout(this);
+        int[] names = {R.string.now_mode_now, R.string.now_mode_next};
+        for (int i = 0; i < 2; i++) {
+            boolean next = i == 1;
+            TextView chip = new TextView(this, null, 0, R.style.TvText_ChoiceChip);
+            chip.setText(names[i]);
+            chip.setSelected(showNext == next);
+            chip.setOnClickListener(view -> setShowNext(next));
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            size.setMarginEnd(Math.round(8 * getResources().getDisplayMetrics().density));
+            modes.addView(chip, size);
+        }
+        header.addView(modes, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        TextView edit = new TextView(this, null, 0, R.style.TvText_Button);
+        edit.setText(R.string.favorites_edit);
+        edit.setOnClickListener(view -> editFavorites());
+        header.addView(edit);
+        return header;
+    }
+
+    /** The favorites in order, each with up, down and remove; changes are kept at once. */
+    private void editFavorites() {
+        Sheet sheet = new Sheet(this, getString(R.string.favorites_edit_title));
+        List<String> names = new ArrayList<>(Favorites.all(this, catalog));
+        LinearLayout list = new LinearLayout(this);
+        list.setOrientation(LinearLayout.VERTICAL);
+        sheet.body().addView(list);
+        TextView hint = new TextView(this, null, 0, R.style.TvText_Body_Muted);
+        hint.setText(R.string.favorites_edit_hint);
+        hint.setPadding(0, sheet.dp(10), 0, 0);
+        sheet.body().addView(hint);
+        Runnable[] fill = new Runnable[1];
+        fill[0] = () -> {
+            list.removeAllViews();
+            if (names.isEmpty()) {
+                TextView empty = new TextView(this, null, 0, R.style.TvText_Subhead_Muted);
+                empty.setText(R.string.now_no_favorites);
+                list.addView(empty);
+                return;
+            }
+            for (int i = 0; i < names.size(); i++) {
+                int index = i;
+                String name = names.get(i);
+                View row = getLayoutInflater().inflate(R.layout.favorite_edit_row, list, false);
+                ((TextView) row.findViewById(R.id.favorite_position)).setText(Integer.toString(i + 1));
+                ((TextView) row.findViewById(R.id.favorite_name)).setText(name);
+                View up = row.findViewById(R.id.favorite_up);
+                View down = row.findViewById(R.id.favorite_down);
+                up.setEnabled(i > 0);
+                up.setAlpha(i > 0 ? 1 : 0.3f);
+                down.setEnabled(i < names.size() - 1);
+                down.setAlpha(i < names.size() - 1 ? 1 : 0.3f);
+                up.setOnClickListener(view -> {
+                    java.util.Collections.swap(names, index, index - 1);
+                    Favorites.save(this, names);
+                    fill[0].run();
+                });
+                down.setOnClickListener(view -> {
+                    java.util.Collections.swap(names, index, index + 1);
+                    Favorites.save(this, names);
+                    fill[0].run();
+                });
+                row.findViewById(R.id.favorite_remove).setOnClickListener(view -> {
+                    names.remove(index);
+                    Favorites.save(this, names);
+                    fill[0].run();
+                });
+                list.addView(row);
+            }
+        };
+        fill[0].run();
+        sheet.button(getString(R.string.favorites_done), true, 1, sheet::dismiss);
+        sheet.onDismiss(this::render);
+        sheet.show();
     }
 
     private View nowRow(ChannelCatalog.Listed channel, long now) {
@@ -257,6 +426,7 @@ public final class MainActivity extends Activity {
         TextView span = row.findViewById(R.id.now_times);
         FrameLayout progressBox = row.findViewById(R.id.now_progress);
         Program on = showing == null ? null : showing.now();
+        if (showNext) return nextRow(row, channel, showing == null ? null : showing.next(), now);
         if (on != null) {
             title.setText(Titles.clean(on.title()));
             span.setText(times.clock(on.start()) + "–" + times.clock(on.stop()));
@@ -280,11 +450,41 @@ public final class MainActivity extends Activity {
             if (on != null) programSheet.show(on);
             else openChannel(channel);
         });
+        // Touch and hold to drag the channel to another place in the list.
+        row.setTag(channel.entry().name());
         row.setOnLongClickListener(view -> {
-            openChannel(channel);
+            dragging = true;
+            view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            view.startDragAndDrop(null, new View.DragShadowBuilder(view), view, 0);
+            view.setAlpha(0.25f);
             return true;
         });
         row.findViewById(R.id.now_channel).setOnClickListener(view -> openChannel(channel));
+        return row;
+    }
+
+    /** The On now card in "Up next": the following program, when it starts and how soon. */
+    private View nextRow(View row, ChannelCatalog.Listed channel, Program next, long now) {
+        TextView title = row.findViewById(R.id.now_title);
+        TextView span = row.findViewById(R.id.now_times);
+        TextView soon = row.findViewById(R.id.now_next);
+        row.findViewById(R.id.now_progress).setVisibility(View.GONE);
+        if (next != null) {
+            title.setText(Titles.clean(next.title()));
+            span.setText(times.clock(next.start()) + "–" + times.clock(next.stop()));
+            long wait = Math.max(0, next.start() - now);
+            soon.setText(wait < 60 ? getString(R.string.now_starting) : getString(R.string.now_starts_in,
+                    times.duration(wait)));
+            soon.setTextColor(getColor(R.color.tv_accent));
+        } else {
+            title.setText(channel.guideId() == null ? R.string.channel_no_guide : R.string.channel_off_air);
+            title.setTextColor(getColor(R.color.tv_muted));
+            soon.setVisibility(View.GONE);
+        }
+        row.setOnClickListener(view -> {
+            if (next != null) programSheet.show(next);
+            else openChannel(channel);
+        });
         return row;
     }
 
