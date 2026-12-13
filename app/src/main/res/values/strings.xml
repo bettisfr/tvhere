@@ -57,6 +57,11 @@
     <string name="now_starting">Starting now</string>
     <string name="live_badge">● LIVE</string>
     <string name="live_watch">Watch %1$s live on the broadcaster\'s site</string>
+    <string name="grid_scale">Grid width</string>
+    <string name="grid_scale_compact">Compact</string>
+    <string name="grid_scale_normal">Normal</string>
+    <string name="grid_scale_wide">Wide</string>
+    <string name="grid_scale_very_wide">Very wide</string>
     <string name="group_free">Free-to-air</string>
     <string name="group_raiplay">Streaming only</string>
     <string name="group_sky">Sky</string>

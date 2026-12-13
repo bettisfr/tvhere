@@ -40,7 +40,14 @@ public final class EpgGrid extends View {
     private final float channelWidth;
     private final float rulerHeight;
     private final float rowHeight;
-    private final float pixelsPerSecond;
+    /** The time scale; a pinch widens or narrows it, between MIN_HOUR_DP and MAX_HOUR_DP an hour. */
+    private float pixelsPerSecond;
+    private static final float MIN_HOUR_DP = 100;
+    private static final float MAX_HOUR_DP = 1600;
+    private static final String PREFS = "grid";
+    /** The settings' choices of an hour's width, in dp: compact, normal, wide, very wide. */
+    public static final float[] SCALES = {120, 200, 400, 800};
+    private final android.view.ScaleGestureDetector scaler;
     private final float gap;
     private final float radius;
     private final float pad;
@@ -76,7 +83,25 @@ public final class EpgGrid extends View {
         channelWidth = 96 * density;
         rulerHeight = 30 * density;
         rowHeight = 62 * density;
-        pixelsPerSecond = 200 * density / 3600f; // An hour is 200 dp wide.
+        // An hour is 200 dp wide until the viewer pinches it, and stays as they leave it.
+        float hourDp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("hourDp", 200);
+        pixelsPerSecond = Math.max(MIN_HOUR_DP, Math.min(MAX_HOUR_DP, hourDp)) * density / 3600f;
+        scaler = new android.view.ScaleGestureDetector(context,
+                new android.view.ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override public boolean onScale(android.view.ScaleGestureDetector detector) {
+                        // Only the time axis zooms: follow the fingers' horizontal spread.
+                        float previous = detector.getPreviousSpanX();
+                        float factor = previous > 0 ? detector.getCurrentSpanX() / previous : 1;
+                        if (!(factor > 0) || Float.isInfinite(factor)) return true;
+                        zoom(factor, detector.getFocusX());
+                        return true;
+                    }
+
+                    @Override public void onScaleEnd(android.view.ScaleGestureDetector detector) {
+                        getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                                .putFloat("hourDp", pixelsPerSecond * 3600f / density).apply();
+                    }
+                });
         gap = 2 * density;
         radius = 8 * density;
         pad = 8 * density;
@@ -183,7 +208,46 @@ public final class EpgGrid extends View {
 
     @Override public boolean onTouchEvent(MotionEvent event) {
         if (event.getActionMasked() == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
+        scaler.onTouchEvent(event);
+        // While two fingers zoom, they neither scroll nor tap.
+        if (scaler.isInProgress() || event.getPointerCount() > 1) {
+            if (!scroller.isFinished()) scroller.forceFinished(true);
+            return true;
+        }
         return gestures.onTouchEvent(event) || super.onTouchEvent(event);
+    }
+
+    /** The settings' choice nearest the current scale, as an index into {@link #SCALES}. */
+    public static int scaleChoice(Context context) {
+        float hourDp = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("hourDp", 200);
+        int best = 0;
+        for (int i = 1; i < SCALES.length; i++) {
+            if (Math.abs(Math.log(SCALES[i] / hourDp)) < Math.abs(Math.log(SCALES[best] / hourDp))) best = i;
+        }
+        return best;
+    }
+
+    public static void saveScaleChoice(Context context, int index) {
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("hourDp", SCALES[index]).apply();
+    }
+
+    /** Takes the saved scale again, after the settings changed it, keeping the moment at the left edge. */
+    public void reloadScale() {
+        float hourDp = getContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("hourDp", 200);
+        float next = Math.max(MIN_HOUR_DP, Math.min(MAX_HOUR_DP, hourDp)) * density / 3600f;
+        if (next != pixelsPerSecond) zoom(next / pixelsPerSecond, channelWidth);
+    }
+
+    /** Widens the time scale by {@code factor}, keeping the moment under {@code focusX} where it is. */
+    private void zoom(float factor, float focusX) {
+        float offset = Math.max(0, focusX - channelWidth);
+        float moment = (scrollLeft + offset) / pixelsPerSecond; // Seconds from the start.
+        float min = MIN_HOUR_DP * density / 3600f;
+        float max = MAX_HOUR_DP * density / 3600f;
+        float next = Math.max(min, Math.min(max, pixelsPerSecond * factor));
+        if (next == pixelsPerSecond) return;
+        pixelsPerSecond = next;
+        moveTo(moment * pixelsPerSecond - offset, scrollTop);
     }
 
     @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
@@ -277,8 +341,15 @@ public final class EpgGrid extends View {
         canvas.drawRect(channelWidth, 0, width, rulerHeight, background);
         canvas.save();
         canvas.clipRect(channelWidth, 0, width, rulerHeight);
-        long halfHour = 1800;
-        for (long mark = viewStart - Math.floorMod(viewStart - start, halfHour); mark <= viewEnd; mark += halfHour) {
+        // Marks at least 70 dp apart: every 5 minutes zoomed in, up to every hour zoomed out.
+        long step = 3600;
+        for (long candidate : new long[]{300, 600, 900, 1800}) {
+            if (candidate * pixelsPerSecond >= 70 * density) {
+                step = candidate;
+                break;
+            }
+        }
+        for (long mark = viewStart - Math.floorMod(viewStart - start, step); mark <= viewEnd; mark += step) {
             float markX = x(mark);
             canvas.drawLine(markX, rulerHeight * 0.55f, markX, rulerHeight, tick);
             canvas.drawText(times.clock(mark), markX + 4 * density, rulerHeight * 0.62f, small);
@@ -295,15 +366,36 @@ public final class EpgGrid extends View {
             Row row = rows.get(r);
             float room = channelWidth - 2 * pad;
             if (!row.number().isEmpty()) canvas.drawText(row.number(), pad, top + textBase - 6 * density, number);
-            CharSequence name = TextUtils.ellipsize(row.name(), title, room, TextUtils.TruncateAt.END);
-            canvas.drawText(name, 0, name.length(), pad, top + textBase + (row.number().isEmpty() ? 5 : 12) * density,
-                    title);
+            String[] lines = nameLines(row.name(), room);
+            if (lines.length == 1) {
+                canvas.drawText(lines[0], pad, top + textBase + (row.number().isEmpty() ? 5 : 12) * density, title);
+            } else {
+                // A long name in two lines, below the number when there is one.
+                float firstLine = top + textBase + (row.number().isEmpty() ? -4 : 8) * density;
+                canvas.drawText(lines[0], pad, firstLine, title);
+                canvas.drawText(lines[1], pad, firstLine + 17 * density, title);
+            }
             canvas.drawLine(pad, top + rowHeight, channelWidth - pad, top + rowHeight, tick);
         }
         canvas.restore();
         canvas.drawRect(0, 0, channelWidth, rulerHeight, background);
         canvas.drawLine(0, rulerHeight, width, rulerHeight, tick);
         canvas.drawLine(channelWidth, 0, channelWidth, height, tick);
+    }
+
+    /** A channel's name in one line, or two split at a space when it is too wide; ellipsized if still too wide. */
+    private String[] nameLines(String name, float room) {
+        if (title.measureText(name) <= room) return new String[]{name};
+        int split = -1;
+        for (int i = name.indexOf(' '); i > 0; i = name.indexOf(' ', i + 1)) {
+            if (title.measureText(name, 0, i) <= room) split = i;
+        }
+        if (split < 0) {
+            return new String[]{TextUtils.ellipsize(name, title, room, TextUtils.TruncateAt.END).toString()};
+        }
+        String second = TextUtils.ellipsize(name.substring(split + 1), title, room, TextUtils.TruncateAt.END)
+                .toString();
+        return new String[]{name.substring(0, split), second};
     }
 
     private float liveWidth() {

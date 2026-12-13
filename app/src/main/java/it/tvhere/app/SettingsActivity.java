@@ -58,6 +58,13 @@ public final class SettingsActivity extends Activity {
             TvLanguage.savePreference(this, index);
             recreate();
         });
+        choice(screen, R.id.setting_grid_scale, new String[]{
+                getString(R.string.grid_scale_compact), getString(R.string.grid_scale_normal),
+                getString(R.string.grid_scale_wide), getString(R.string.grid_scale_very_wide)
+        }, () -> it.tvhere.app.views.EpgGrid.scaleChoice(this), index -> {
+            it.tvhere.app.views.EpgGrid.saveScaleChoice(this, index);
+            showOverview();
+        });
         subpage(screen, R.id.setting_about, null, this::showAbout);
         subpage(screen, R.id.setting_credits, null, this::addCredits);
         setContentView(screen);

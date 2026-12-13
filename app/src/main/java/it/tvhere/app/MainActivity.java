@@ -168,6 +168,7 @@ public final class MainActivity extends Activity {
     @SuppressWarnings("deprecation") // Activity results without AndroidX.
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == SETTINGS && grid != null) grid.reloadScale();
         if (requestCode == SETTINGS && (appliedTheme != TvTheme.preference(this)
                 || appliedLanguage != TvLanguage.preference(this))) recreate();
     }

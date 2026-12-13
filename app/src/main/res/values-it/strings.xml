@@ -56,6 +56,11 @@
     <string name="now_starting">Sta iniziando</string>
     <string name="live_badge">● LIVE</string>
     <string name="live_watch">Guarda %1$s in diretta sul sito dell\'emittente</string>
+    <string name="grid_scale">Larghezza griglia</string>
+    <string name="grid_scale_compact">Compatta</string>
+    <string name="grid_scale_normal">Normale</string>
+    <string name="grid_scale_wide">Larga</string>
+    <string name="grid_scale_very_wide">Molto larga</string>
     <string name="group_free">Digitale terrestre</string>
     <string name="group_raiplay">Solo streaming</string>
     <string name="group_sky">Sky</string>
