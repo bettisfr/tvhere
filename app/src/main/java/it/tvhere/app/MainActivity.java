@@ -106,7 +106,7 @@ public final class MainActivity extends Activity {
         appliedLanguage = TvLanguage.preference(this);
         setContentView(R.layout.main_dashboard);
         times = new Times(this);
-        programSheet = new ProgramSheet(this, this::channelName);
+        programSheet = new ProgramSheet(this, this::channelName, this::liveLink);
         scheduleScreen = new ScheduleScreen(this, programSheet);
         ((TextView) findViewById(R.id.place_header)).setText(R.string.country_italy);
         content = findViewById(R.id.dashboard_content);
@@ -570,6 +570,14 @@ public final class MainActivity extends Activity {
         return guideId.replaceAll("\\.it$", "").replace('.', ' ').trim();
     }
 
+    /** The live page of the channel a guide id belongs to, when worth opening now; else null. */
+    private String liveLink(String guideId) {
+        for (ChannelCatalog.Listed channel : channels) {
+            if (guideId.equals(channel.guideId())) return liveNow(channel);
+        }
+        return null;
+    }
+
     // Grid
 
     private void setUpGrid() {
@@ -611,6 +619,20 @@ public final class MainActivity extends Activity {
             days.addView(chip, size);
             gridDayChips.add(chip);
         }
+        // Back to the current time, and to today first when another day is shown.
+        TextView nowButton = new TextView(this, null, 0, R.style.TvText_FilledButton);
+        nowButton.setText(R.string.grid_now);
+        nowButton.setElevation(6 * getResources().getDisplayMetrics().density);
+        nowButton.setOnClickListener(view -> {
+            TextView todayChip = gridDayChips.get(GRID_DAYS_BACK);
+            if (!todayChip.isSelected()) todayChip.performClick(); // Loads today, opening at the current time.
+            else grid.scrollToNow();
+        });
+        int margin = Math.round(16 * getResources().getDisplayMetrics().density);
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                ViewGroup.LayoutParams.WRAP_CONTENT, android.view.Gravity.BOTTOM | android.view.Gravity.END);
+        corner.setMargins(margin, margin, margin, margin);
+        ((FrameLayout) findViewById(R.id.grid_frame)).addView(nowButton, corner);
         HorizontalScrollView daysScroll = findViewById(R.id.grid_days_scroll);
         daysScroll.post(() -> daysScroll.scrollTo(gridDayChips.get(GRID_DAYS_BACK).getLeft()
                 - gridDayChips.get(0).getWidth() / 2, 0));

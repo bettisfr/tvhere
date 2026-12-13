@@ -29,10 +29,15 @@ import it.tvhere.app.ui.Times;
 public final class ProgramSheet {
     private final Activity activity;
     private final Function<String, String> channelName;
+    private final Function<String, String> liveLink;
     private final Times times;
 
-    /** {@code channelName} turns a guide channel id into the name the viewer knows. */
-    public ProgramSheet(Activity activity, Function<String, String> channelName) {
+    /**
+     * {@code channelName} turns a guide channel id into the name the viewer knows; {@code liveLink} into the
+     * channel's free live page, or null.
+     */
+    public ProgramSheet(Activity activity, Function<String, String> channelName, Function<String, String> liveLink) {
+        this.liveLink = liveLink;
         this.activity = activity;
         this.channelName = channelName;
         times = new Times(activity);
@@ -49,9 +54,32 @@ public final class ProgramSheet {
         if (!episode.isEmpty()) line(body, String.join(" · ", episode), R.style.TvText_Subhead, 6);
 
         String channel = channelName.apply(program.channelId());
-        line(body, channel + " · " + times.day(program.start()) + ", " + times.clock(program.start()) + "–"
-                + times.clock(program.stop()) + " · " + times.duration(program.duration()), R.style.TvText_Body_Muted, 6);
+        TextView when = line(body, channel + " · " + times.day(program.start()) + ", "
+                + times.clock(program.start()) + "–" + times.clock(program.stop()) + " · "
+                + times.duration(program.duration()), R.style.TvText_Body_Muted, 6);
         long now = System.currentTimeMillis() / 1000;
+        String live = program.start() <= now && now < program.stop() ? liveLink.apply(program.channelId()) : null;
+        if (live != null) {
+            // On now: a LIVE badge beside the time, opening the broadcaster's own stream.
+            body.removeView(when);
+            LinearLayout row = new LinearLayout(activity);
+            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
+            row.setBaselineAligned(false);
+            when.setPadding(0, 0, 0, 0);
+            row.setPadding(0, sheet.dp(2), 0, sheet.dp(6));
+            row.addView(when, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+            TextView badge = new TextView(activity, null, 0, R.style.TvText_LiveBadge);
+            LinearLayout.LayoutParams badgeSize = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT);
+            badgeSize.setMarginStart(sheet.dp(10));
+            row.addView(badge, badgeSize);
+            body.addView(row);
+            LiveLinks.bind(badge, activity, channel, live);
+            badge.setOnClickListener(view -> {
+                sheet.dismiss();
+                LiveLinks.open(activity, live);
+            });
+        }
         if (program.start() <= now && now < program.stop()) {
             ProgressLine progress = new ProgressLine(activity);
             progress.setFraction((float) (now - program.start()) / program.duration());
@@ -103,6 +131,7 @@ public final class ProgramSheet {
         }
 
         sheet.button(activity.getString(R.string.program_other_airings), true, 1, () -> otherAirings(program));
+
         TextView calendar = sheet.button("📅", false, 0, () -> addToCalendar(program, channel));
         calendar.setContentDescription(activity.getString(R.string.program_calendar));
         TextView share = sheet.button("⤴", false, 0, () -> share(program, channel));

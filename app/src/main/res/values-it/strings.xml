@@ -56,6 +56,7 @@
     <string name="now_starting">Sta iniziando</string>
     <string name="live_badge">● LIVE</string>
     <string name="live_watch">Guarda %1$s in diretta sul sito dell\'emittente</string>
+    <string name="grid_now">◷ Ora</string>
     <string name="grid_scale">Larghezza griglia</string>
     <string name="grid_scale_compact">Compatta</string>
     <string name="grid_scale_normal">Normale</string>
