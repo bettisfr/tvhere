@@ -1,4 +1,4 @@
-# GuidaQui
+# TvHere
 
 An open TV guide for Android, focused on Italian channels and extendable to Europe.
 

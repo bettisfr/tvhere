@@ -12,7 +12,7 @@ Un'app Android con la guida TV dei canali italiani, estendibile ai paesi europei
 - usa solo fonti gratuite, senza account né chiavi API;
 - segue lo stesso stile tecnico di SkyHere (vedi §5).
 
-Nome provvisorio: **GuidaQui** (`it.guidaqui.app`). Repository: `android-epg-schedule`. Si possono cambiare entrambi prima della prima release.
+Nome provvisorio: **TvHere** (`it.tvhere.app`). Repository: `android-epg-schedule`. Si possono cambiare entrambi prima della prima release.
 
 ## 2. Il problema delle fonti
 
@@ -110,15 +110,15 @@ Un asset `channels-it.json` incluso nell'app definisce l'elenco canonico:
 - **Nessuna dipendenza AndroidX né Kotlin**: solo framework Android, `HttpURLConnection` (riusando lo schema `net/HttpText` e `net/Background`) e `org.json`. Firebase non serve.
 - Layout XML più helper Java per le View (`ui/…`). Font Roboto incluso. Risorse `values`, `values-it`, `values-night`.
 - Build Debug con `applicationIdSuffix '.debug'`, accanto alla release. Versione `x.y.z+<git sha>` come in SkyHere.
-- Aggiornamenti tramite GitHub Releases (`update/GitHubUpdates`) e APK firmato `GuidaQui.apk`.
+- Aggiornamenti tramite GitHub Releases (`update/GitHubUpdates`) e APK firmato `TvHere.apk`.
 - Test JVM con fixture reali ridotte in `app/src/test/resources`. Per `XmlPullParser` serve kxml2, già usato in SkyHere.
 - README in inglese con lo stesso schema: Download, Feedback, Screenshots, Features, Notifications, Data sources, Build and run.
 
 ### Struttura dei package
 
 ```
-it/guidaqui/app/
-  MainActivity, SettingsActivity, GuidaTheme, GuidaLanguage
+it/tvhere/app/
+  MainActivity, SettingsActivity, TvTheme, TvLanguage
   net/        HttpText, Background
   epg/        Channel, Programme, ChannelCatalog (asset + mapping), EpgDatabase (SQLite),
               EpgRefresh (orchestrazione e cache), NowNext
