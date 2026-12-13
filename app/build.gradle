@@ -10,11 +10,6 @@ dependencies {
     testImplementation 'net.sf.kxml:kxml2:2.3.0'
 }
 
-def gitBuild = rootProject.file('.git').exists() ? providers.exec {
-    workingDir rootProject.projectDir
-    commandLine 'git', 'rev-parse', '--short=8', 'HEAD'
-    ignoreExitValue = true
-}.standardOutput.asText.get().trim() : ''
 def buildDate = java.time.LocalDate.now().toString()
 def releaseVersion = '0.0.1'
 
@@ -26,7 +21,7 @@ android {
         minSdk 26
         targetSdk 35
         versionCode 1
-        versionName(gitBuild ? "${releaseVersion}+${gitBuild}" : releaseVersion)
+        versionName releaseVersion
         resValue 'string', 'tv_version_name', versionName
         resValue 'string', 'tv_version_date', buildDate
         resValue 'bool', 'check_for_release_updates', 'true'
