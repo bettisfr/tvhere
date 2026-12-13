@@ -10,7 +10,8 @@
      "guide": [
       "Rai.1.HD..101.it",
       "Rai1.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/rai1"
     },
     {
      "name": "Rai 2",
@@ -18,7 +19,8 @@
      "guide": [
       "Rai.2.HD..102.it",
       "Rai2.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/rai2"
     },
     {
      "name": "Rai 3",
@@ -26,42 +28,48 @@
      "guide": [
       "Rai.3.HD..103.it",
       "Rai3.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/rai3"
     },
     {
      "name": "Rete 4",
      "number": 4,
      "guide": [
       "Rete.4.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/rete4_cR4"
     },
     {
      "name": "Canale 5",
      "number": 5,
      "guide": [
       "Canale.5.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/canale5_cC5"
     },
     {
      "name": "Italia 1",
      "number": 6,
      "guide": [
       "Italia.1.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/italia1_cI1"
     },
     {
      "name": "La7",
      "number": 7,
      "guide": [
       "LA7.HD.it"
-     ]
+     ],
+     "live": "https://www.la7play.it/dirette/la7"
     },
     {
      "name": "TV8",
      "number": 8,
      "guide": [
       "TV8.HD.it"
-     ]
+     ],
+     "live": "https://www.tv8.it/streaming"
     },
     {
      "name": "Nove",
@@ -76,7 +84,8 @@
      "number": 20,
      "guide": [
       "20.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/20mediaset_cLB"
     },
     {
      "name": "Rai 4",
@@ -84,14 +93,16 @@
      "guide": [
       "Rai.4..5021.it",
       "Rai4.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/rai4"
     },
     {
      "name": "Iris",
      "number": 22,
      "guide": [
       "Iris.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/iris_cKI"
     },
     {
      "name": "Rai 5",
@@ -99,7 +110,8 @@
      "guide": [
       "Rai.5..5023.it",
       "Rai5.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/rai5"
     },
     {
      "name": "Rai Movie",
@@ -107,7 +119,8 @@
      "guide": [
       "Rai.Movie..5024.it",
       "RaiMovie.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/raimovie"
     },
     {
      "name": "Rai Premium",
@@ -115,35 +128,40 @@
      "guide": [
       "Rai.Premium..5025.it",
       "RaiPremium.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/raipremium"
     },
     {
      "name": "Cielo",
      "number": 26,
      "guide": [
       "cielo.it"
-     ]
+     ],
+     "live": "https://www.cielotv.it/streaming"
     },
     {
      "name": "Twentyseven",
      "number": 27,
      "guide": [
       "27.Twentyseven.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/_cTS"
     },
     {
      "name": "La7d",
      "number": 29,
      "guide": [
       "LA7D.it"
-     ]
+     ],
+     "live": "https://www.la7play.it/dirette/la7-cinema"
     },
     {
      "name": "La5",
      "number": 30,
      "guide": [
       "La.5.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/la5_cKA"
     },
     {
      "name": "Real Time",
@@ -173,14 +191,16 @@
      "number": 34,
      "guide": [
       "Cine34.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/cine34_cB6"
     },
     {
      "name": "Focus",
      "number": 35,
      "guide": [
       "Focus.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/focus_cFU"
     },
     {
      "name": "RTL 102.5",
@@ -210,14 +230,16 @@
      "guide": [
       "Top.Crime.it",
       "TOPcrime.HD..168.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/topcrime_cLT"
     },
     {
      "name": "Boing",
      "number": 40,
      "guide": [
       "Boing.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/kids_cKB"
     },
     {
      "name": "K2",
@@ -232,7 +254,8 @@
      "guide": [
       "Rai.Gulp..5042.it",
       "RaiGulp.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/raigulp"
     },
     {
      "name": "Rai Yoyo",
@@ -240,7 +263,8 @@
      "guide": [
       "Rai.Yoyo..5043.it",
       "RaiYoyo.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/raiyoyo"
     },
     {
      "name": "Frisbee",
@@ -254,7 +278,8 @@
      "number": 46,
      "guide": [
       "Cartoonito.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/kids_cLA"
     },
     {
      "name": "Super!",
@@ -269,28 +294,32 @@
      "guide": [
       "Rai.News.24..508.it",
       "RaiNews24.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/rainews24"
     },
     {
      "name": "Italia 2",
      "number": 49,
      "guide": [
       "Italia.2.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/italia2_cI2"
     },
     {
      "name": "Sky TG24",
      "number": 50,
      "guide": [
       "Sky.TG24.it"
-     ]
+     ],
+     "live": "https://tg24.sky.it/diretta"
     },
     {
      "name": "TGCom24",
      "number": 51,
      "guide": [
       "TGCom.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/video_cKF"
     },
     {
      "name": "DMAX",
@@ -306,14 +335,16 @@
      "guide": [
       "Rai.Storia..5054.it",
       "RaiStoria.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/raistoria"
     },
     {
      "name": "Mediaset Extra",
      "number": 55,
      "guide": [
       "Mediaset.Extra.it"
-     ]
+     ],
+     "live": "https://mediasetinfinity.mediaset.it/diretta/mediasetextra_cKQ"
     },
     {
      "name": "HGTV",
@@ -328,7 +359,8 @@
      "number": 57,
      "guide": [
       "RaiScuola.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/raiscuola"
     },
     {
      "name": "Rai Sport",
@@ -336,7 +368,8 @@
      "guide": [
       "RAI.Sport...227.it",
       "RaiSport.it"
-     ]
+     ],
+     "live": "https://www.raiplay.it/dirette/raisport"
     },
     {
      "name": "Motor Trend",

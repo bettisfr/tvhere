@@ -50,7 +50,7 @@ public final class ScheduleScreen {
         times = new Times(activity);
     }
 
-    public void show(String name, String guideId, Favorite favorite, Runnable dismissed) {
+    public void show(String name, String guideId, String live, Favorite favorite, Runnable dismissed) {
         Dialog dialog = new Dialog(activity, R.style.TvHereTheme);
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE);
         View screen = activity.getLayoutInflater().inflate(R.layout.schedule_page, null);
@@ -65,6 +65,7 @@ public final class ScheduleScreen {
             star.setText(now ? "★" : "☆");
             star.setContentDescription(activity.getString(now ? R.string.favorite_remove : R.string.favorite_add));
         });
+        LiveLinks.bind(screen.findViewById(R.id.schedule_live), activity, name, live);
         list = screen.findViewById(R.id.schedule_list);
         scroll = screen.findViewById(R.id.schedule_scroll);
         LinearLayout days = screen.findViewById(R.id.schedule_days);

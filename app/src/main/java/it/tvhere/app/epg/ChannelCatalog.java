@@ -23,8 +23,11 @@ import java.util.Map;
 public final class ChannelCatalog {
     public enum Group { FREE, SKY, DAZN }
 
-    /** {@code number} is the free-to-air channel number, 0 for pay channels. */
-    public record Entry(String name, int number, Group group, List<String> guideIds) {}
+    /**
+     * {@code number} is the free-to-air channel number, 0 for pay channels. {@code live} is the broadcaster's
+     * own free live stream page, such as RaiPlay's, or null when there is none.
+     */
+    public record Entry(String name, int number, Group group, List<String> guideIds, String live) {}
 
     /** A catalog channel and the guide channel that carries its schedule, null when none does. */
     public record Listed(Entry entry, String guideId) {}
@@ -53,8 +56,9 @@ public final class ChannelCatalog {
                 JSONArray guide = channel.getJSONArray("guide");
                 List<String> ids = new ArrayList<>(guide.length());
                 for (int i = 0; i < guide.length(); i++) ids.add(guide.getString(i));
+                String live = channel.optString("live", "");
                 entries.add(new Entry(channel.getString("name"), channel.optInt("number", 0), kind,
-                        Collections.unmodifiableList(ids)));
+                        Collections.unmodifiableList(ids), live.startsWith("https://") ? live : null));
             }
         }
         return entries;

@@ -54,6 +54,8 @@
     <string name="now_mode_next">A seguire</string>
     <string name="now_starts_in">Tra %1$s</string>
     <string name="now_starting">Sta iniziando</string>
+    <string name="live_badge">● LIVE</string>
+    <string name="live_watch">Guarda %1$s in diretta sul sito dell\'emittente</string>
     <string name="group_free">Digitale terrestre</string>
     <string name="group_sky">Sky</string>
     <string name="group_dazn">DAZN</string>

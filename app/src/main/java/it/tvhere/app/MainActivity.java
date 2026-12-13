@@ -420,6 +420,8 @@ public final class MainActivity extends Activity {
         int number = channel.entry().number();
         ((TextView) row.findViewById(R.id.now_channel)).setText(
                 (number > 0 ? number + "  " : "") + channel.entry().name());
+        it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.now_live), this, channel.entry().name(),
+                channel.entry().live());
         Schedule.NowNext showing = channel.guideId() == null ? null : nowNext.get(channel.guideId());
         TextView title = row.findViewById(R.id.now_title);
         TextView next = row.findViewById(R.id.now_next);
@@ -515,6 +517,8 @@ public final class MainActivity extends Activity {
             else now = getString(R.string.channel_on_air, times.clock(showing.now().start()),
                     Titles.clean(showing.now().title()));
             ((TextView) row.findViewById(R.id.channel_now)).setText(now);
+            it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.channel_live), this, channel.entry().name(),
+                    channel.entry().live());
             TextView star = row.findViewById(R.id.channel_star);
             setStar(star, favorites.contains(channel.entry().name()));
             star.setOnClickListener(view ->
@@ -540,7 +544,7 @@ public final class MainActivity extends Activity {
 
     private void openChannel(ChannelCatalog.Listed channel) {
         String name = channel.entry().name();
-        scheduleScreen.show(name, channel.guideId(), new ScheduleScreen.Favorite() {
+        scheduleScreen.show(name, channel.guideId(), channel.entry().live(), new ScheduleScreen.Favorite() {
             @Override public boolean is() {
                 return Favorites.all(MainActivity.this, catalog).contains(name);
             }

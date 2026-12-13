@@ -15,7 +15,8 @@ import org.junit.Test;
 public class ChannelCatalogTest {
     private static final String JSON = "{\"groups\":["
             + "{\"id\":\"sky\",\"channels\":[{\"name\":\"Sky Uno\",\"guide\":[\"Sky.Uno.it\"]}]},"
-            + "{\"id\":\"free\",\"channels\":[{\"name\":\"Rai 2\",\"number\":2,\"guide\":[\"Rai.2.HD..102.it\",\"Rai2.it\"]},"
+            + "{\"id\":\"free\",\"channels\":[{\"name\":\"Rai 2\",\"number\":2,\"guide\":[\"Rai.2.HD..102.it\",\"Rai2.it\"],"
+            + "\"live\":\"https://www.raiplay.it/dirette/rai2\"},"
             + "{\"name\":\"Rai 1\",\"number\":1,\"guide\":[\"Rai.1.HD..101.it\",\"Rai1.it\"]},"
             + "{\"name\":\"QVC\",\"number\":32,\"guide\":[\"QVC.it\"]}]}]}";
 
@@ -28,6 +29,8 @@ public class ChannelCatalogTest {
         assertNull(listed.get(2).guideId());
         assertEquals(0, listed.get(3).entry().number());
         assertEquals(ChannelCatalog.Group.SKY, listed.get(3).entry().group());
+        assertEquals("https://www.raiplay.it/dirette/rai2", listed.get(1).entry().live());
+        assertNull(listed.get(0).entry().live());
     }
 
     @Test public void theShippedCatalogIsConsistent() throws Exception {
@@ -45,5 +48,12 @@ public class ChannelCatalogTest {
             else assertEquals(entry.name(), 0, entry.number());
         }
         assertTrue(numbers.containsAll(List.of(1, 2, 3, 4, 5, 6, 7, 8, 9)));
+        // Live links only for free-to-air channels, on their broadcasters' own sites.
+        for (ChannelCatalog.Entry entry : entries) {
+            if (entry.live() == null) continue;
+            assertEquals(entry.name(), ChannelCatalog.Group.FREE, entry.group());
+            assertTrue(entry.live(), entry.live().matches("https://(www\\.raiplay\\.it|mediasetinfinity\\.mediaset\\.it"
+                    + "|www\\.la7play\\.it|www\\.tv8\\.it|www\\.cielotv\\.it|tg24\\.sky\\.it)/.+"));
+        }
     }
 }

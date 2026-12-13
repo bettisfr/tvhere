@@ -135,6 +135,23 @@
         <item name="android:background">@drawable/tv_button_outlined</item>
     </style>
 
+    <!-- The LIVE badge on channels with a free live stream from their broadcaster. -->
+    <style name="TvText.LiveBadge">
+        <item name="android:textSize">11sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">#ffffff</item>
+        <item name="android:letterSpacing">0.08</item>
+        <item name="android:background">@drawable/tv_live_badge</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">22dp</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+        <item name="android:text">@string/live_badge</item>
+        <item name="android:visibility">gone</item>
+    </style>
+
     <!-- The start time of a program in a schedule. -->
     <style name="TvText.Time">
         <item name="android:textSize">@dimen/tv_text_subhead</item>
