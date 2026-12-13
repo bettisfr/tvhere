@@ -18,8 +18,12 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     private static final int VERSION = 2;
     /** Programs are kept for a day after they end, for "what did I miss" and late reminders. */
     public static final long KEEP_ENDED_SECONDS = 24 * 3600;
-    /** Guide ids of channels whose schedules come from RaiPlay rather than the XMLTV guide. */
+    /**
+     * Guide ids of schedules from broadcasters' own sources rather than the XMLTV guide; such ids have a
+     * colon, which XMLTV ids lack.
+     */
     public static final String RAIPLAY_PREFIX = "raiplay:";
+    public static final String MEDIASET_PREFIX = "mediaset:";
 
     public record Summary(int channels, int programs, long first, long last) {}
 
@@ -68,8 +72,8 @@ public final class EpgDatabase extends SQLiteOpenHelper {
              SQLiteStatement program = db.compileStatement("INSERT OR IGNORE INTO program (channel_id, start, stop,"
                      + " title, subtitle, description, categories, image, season, episode, year, country, rating,"
                      + " premiere, directors, actors) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
-            // RaiPlay's own schedules are kept: they have their own refresh.
-            db.delete("program", "channel_id NOT LIKE ?", new String[]{RAIPLAY_PREFIX + "%"});
+            // The broadcasters' own schedules are kept: they have their own refresh.
+            db.delete("program", "channel_id NOT LIKE '%:%'", null);
             db.delete("channel", null, null);
             int position = 0;
             for (Channel entry : channels) {

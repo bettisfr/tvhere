@@ -56,7 +56,7 @@ public final class MainActivity extends Activity {
     private static final String COUNTRY = "IT";
     private static final long TICK_MS = 30_000;
     private static final int GRID_DAYS_BACK = 1;
-    private static final int GRID_DAYS_AHEAD = 4;
+    private static final int GRID_DAYS_AHEAD = 7;
 
     private enum Tab { NOW, GRID, CHANNELS }
 
@@ -182,8 +182,6 @@ public final class MainActivity extends Activity {
         EpgDatabase db = EpgDatabase.get(this);
         Background.IO.execute(() -> {
             EpgDatabase.Summary summary;
-            List<ChannelCatalog.Entry> entries = List.of();
-            List<ChannelCatalog.Listed> listed = new ArrayList<>();
             try {
                 summary = EpgRefresh.refresh(db, COUNTRY, force);
             } catch (Exception error) {
@@ -191,32 +189,48 @@ public final class MainActivity extends Activity {
                 summary = db.summary();
                 if (summary.programs() == 0) summary = null;
             }
+            List<ChannelCatalog.Entry> entries = List.of();
             try {
-                it.tvhere.app.sources.RaiPlayRefresh.refresh(db, ChannelCatalog.load(this, COUNTRY), force);
+                entries = ChannelCatalog.load(this, COUNTRY);
+            } catch (Exception error) {
+                android.util.Log.w("TvHere", "Channel list failed", error);
+            }
+            publishGuide(db, entries, summary, false);
+            // Then the broadcasters' own schedules, which reach further ahead; the guide shows meanwhile.
+            boolean fetched = false;
+            try {
+                fetched |= it.tvhere.app.sources.RaiPlayRefresh.refresh(db, entries, force);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "RaiPlay refresh failed", error);
             }
             try {
-                entries = ChannelCatalog.load(this, COUNTRY);
-                listed = ChannelCatalog.resolve(entries, db.programCounts());
+                fetched |= it.tvhere.app.sources.MediasetRefresh.refresh(db, entries, force);
             } catch (Exception error) {
-                android.util.Log.w("TvHere", "Channel list failed", error);
+                android.util.Log.w("TvHere", "Mediaset refresh failed", error);
             }
-            Map<String, Schedule.NowNext> showing = nowNextOf(db, listed);
-            EpgDatabase.Summary result = summary;
-            List<ChannelCatalog.Entry> resultCatalog = entries;
-            List<ChannelCatalog.Listed> resultChannels = listed;
-            runOnUiThread(() -> {
-                if (isDestroyed()) return;
-                guideLoading = false;
-                guideFailed = result == null;
-                guide = result;
-                catalog = resultCatalog;
-                channels = resultChannels;
-                nowNext = showing;
-                render();
-                loadGrid();
-            });
+            EpgDatabase.Summary now = db.summary();
+            publishGuide(db, entries, now.programs() > 0 ? now : summary, fetched);
+        });
+    }
+
+    /** Shows the guide as the database has it; {@code again} for a second pass after more schedules came. */
+    private void publishGuide(EpgDatabase db, List<ChannelCatalog.Entry> entries, EpgDatabase.Summary summary,
+                              boolean again) {
+        List<ChannelCatalog.Listed> listed = ChannelCatalog.resolve(entries, db.programCounts());
+        Map<String, Schedule.NowNext> showing = nowNextOf(db, listed);
+        runOnUiThread(() -> {
+            if (isDestroyed()) return;
+            guideLoading = false;
+            guideFailed = summary == null;
+            guide = summary;
+            catalog = entries;
+            channels = listed;
+            nowNext = showing;
+            if (again && dragging) return;
+            int scrolled = scroll.getScrollY();
+            render();
+            if (again) scroll.post(() -> scroll.scrollTo(0, scrolled));
+            loadGrid();
         });
     }
 

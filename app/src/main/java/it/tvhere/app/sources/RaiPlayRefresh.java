@@ -32,38 +32,70 @@ public final class RaiPlayRefresh {
     private static final DateTimeFormatter EVENT_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final long CHECK_INTERVAL_MS = TimeUnit.HOURS.toMillis(6);
     private static final int DAYS_BACK = 1;
-    private static final int DAYS_AHEAD = 5;
+    private static final int DAYS_AHEAD = 7;
     private static final int TIMEOUT_MS = 20_000;
 
     private RaiPlayRefresh() {}
 
-    public static void refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
+    /** Returns whether it fetched, so the schedules may have changed. */
+    public static boolean refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
         long now = System.currentTimeMillis();
+        // The channels asked for: a catalog that gained some fetches again at once.
+        StringBuilder wanted = new StringBuilder();
+        for (ChannelCatalog.Entry entry : entries) {
+            for (String id : entry.guideIds()) if (id.startsWith(EpgDatabase.RAIPLAY_PREFIX)) wanted.append(id).append(',');
+        }
         String checked = db.meta("raiplay_checked_at");
-        if (!force && checked != null && now >= Long.parseLong(checked)
-                && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return;
+        if (!force && checked != null && now >= Long.parseLong(checked) && wanted.toString().equals(db.meta("raiplay_ids"))
+                && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return false;
         LocalDate today = LocalDate.now(ROME);
-        Map<String, List<Program>> schedules = new HashMap<>();
+        long started = System.nanoTime();
+        // A few requests at a time: each is small, and one at a time took minutes.
+        java.util.concurrent.ExecutorService pool = java.util.concurrent.Executors.newFixedThreadPool(6);
+        Map<String, List<java.util.concurrent.Future<List<Program>>>> fetches = new java.util.LinkedHashMap<>();
         for (ChannelCatalog.Entry entry : entries) {
             for (String id : entry.guideIds()) {
                 if (!id.startsWith(EpgDatabase.RAIPLAY_PREFIX)) continue;
                 String slug = id.substring(EpgDatabase.RAIPLAY_PREFIX.length());
-                List<Program> programs = new ArrayList<>();
-                boolean any = false;
+                List<java.util.concurrent.Future<List<Program>>> days = new ArrayList<>();
                 for (int offset = -DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
                     String address = BASE + slug + "/" + FILE_DAY.format(today.plusDays(offset)) + ".json";
-                    try {
-                        programs.addAll(parse(id, HttpText.read(address, TIMEOUT_MS, "User-Agent", "TvHere (Android)")));
-                        any = true;
-                    } catch (Exception error) {
-                        android.util.Log.w("TvHere", "RaiPlay schedule failed: " + address + " " + error);
-                    }
+                    days.add(pool.submit(() -> {
+                        try {
+                            return parse(id, HttpText.read(address, TIMEOUT_MS, "User-Agent", "TvHere (Android)"));
+                        } catch (Exception error) {
+                            android.util.Log.w("TvHere", "RaiPlay schedule failed: " + address + " " + error);
+                            return null;
+                        }
+                    }));
                 }
-                if (any) schedules.put(id, Schedule.normalize(programs));
+                fetches.put(id, days);
             }
         }
+        Map<String, List<Program>> schedules = new HashMap<>();
+        try {
+            for (Map.Entry<String, List<java.util.concurrent.Future<List<Program>>>> fetch : fetches.entrySet()) {
+                List<Program> programs = new ArrayList<>();
+                boolean any = false;
+                for (java.util.concurrent.Future<List<Program>> day : fetch.getValue()) {
+                    List<Program> got = day.get();
+                    if (got == null) continue;
+                    programs.addAll(got);
+                    any = true;
+                }
+                if (any && !programs.isEmpty()) schedules.put(fetch.getKey(), Schedule.normalize(programs));
+            }
+        } catch (InterruptedException | java.util.concurrent.ExecutionException stopped) {
+            android.util.Log.w("TvHere", "RaiPlay schedules stopped: " + stopped);
+        } finally {
+            pool.shutdownNow();
+        }
         if (!schedules.isEmpty()) db.replaceSchedules(schedules, now / 1000);
+        android.util.Log.i("TvHere", "RaiPlay schedules took "
+                + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + " ms for " + schedules.size() + " channels");
         db.setMeta("raiplay_checked_at", Long.toString(now));
+        db.setMeta("raiplay_ids", wanted.toString());
+        return true;
     }
 
     /** One day's schedule file of a channel. Times are Italian. */

@@ -9,7 +9,8 @@
      "number": 1,
      "guide": [
       "Rai.1.HD..101.it",
-      "Rai1.it"
+      "Rai1.it",
+      "raiplay:rai-1"
      ],
      "live": "https://www.raiplay.it/dirette/rai1"
     },
@@ -18,7 +19,8 @@
      "number": 2,
      "guide": [
       "Rai.2.HD..102.it",
-      "Rai2.it"
+      "Rai2.it",
+      "raiplay:rai-2"
      ],
      "live": "https://www.raiplay.it/dirette/rai2"
     },
@@ -27,7 +29,8 @@
      "number": 3,
      "guide": [
       "Rai.3.HD..103.it",
-      "Rai3.it"
+      "Rai3.it",
+      "raiplay:rai-3"
      ],
      "live": "https://www.raiplay.it/dirette/rai3"
     },
@@ -35,7 +38,8 @@
      "name": "Rete 4",
      "number": 4,
      "guide": [
-      "Rete.4.it"
+      "Rete.4.it",
+      "mediaset:R4"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/rete4_cR4"
     },
@@ -43,7 +47,8 @@
      "name": "Canale 5",
      "number": 5,
      "guide": [
-      "Canale.5.it"
+      "Canale.5.it",
+      "mediaset:C5"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/canale5_cC5"
     },
@@ -51,7 +56,8 @@
      "name": "Italia 1",
      "number": 6,
      "guide": [
-      "Italia.1.it"
+      "Italia.1.it",
+      "mediaset:I1"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/italia1_cI1"
     },
@@ -84,7 +90,8 @@
      "name": "20 Mediaset",
      "number": 20,
      "guide": [
-      "20.it"
+      "20.it",
+      "mediaset:LB"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/20mediaset_cLB"
     },
@@ -93,7 +100,8 @@
      "number": 21,
      "guide": [
       "Rai.4..5021.it",
-      "Rai4.it"
+      "Rai4.it",
+      "raiplay:rai-4"
      ],
      "live": "https://www.raiplay.it/dirette/rai4"
     },
@@ -101,7 +109,8 @@
      "name": "Iris",
      "number": 22,
      "guide": [
-      "Iris.it"
+      "Iris.it",
+      "mediaset:KI"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/iris_cKI"
     },
@@ -110,7 +119,8 @@
      "number": 23,
      "guide": [
       "Rai.5..5023.it",
-      "Rai5.it"
+      "Rai5.it",
+      "raiplay:rai-5"
      ],
      "live": "https://www.raiplay.it/dirette/rai5"
     },
@@ -119,7 +129,8 @@
      "number": 24,
      "guide": [
       "Rai.Movie..5024.it",
-      "RaiMovie.it"
+      "RaiMovie.it",
+      "raiplay:rai-movie"
      ],
      "live": "https://www.raiplay.it/dirette/raimovie"
     },
@@ -128,7 +139,8 @@
      "number": 25,
      "guide": [
       "Rai.Premium..5025.it",
-      "RaiPremium.it"
+      "RaiPremium.it",
+      "raiplay:rai-premium"
      ],
      "live": "https://www.raiplay.it/dirette/raipremium"
     },
@@ -144,7 +156,8 @@
      "name": "Twentyseven",
      "number": 27,
      "guide": [
-      "27.Twentyseven.it"
+      "27.Twentyseven.it",
+      "mediaset:TS"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/_cTS"
     },
@@ -160,7 +173,8 @@
      "name": "La5",
      "number": 30,
      "guide": [
-      "La.5.it"
+      "La.5.it",
+      "mediaset:KA"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/la5_cKA"
     },
@@ -193,7 +207,8 @@
      "name": "Cine34",
      "number": 34,
      "guide": [
-      "Cine34.it"
+      "Cine34.it",
+      "mediaset:B6"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/cine34_cB6"
     },
@@ -201,7 +216,8 @@
      "name": "Focus",
      "number": 35,
      "guide": [
-      "Focus.it"
+      "Focus.it",
+      "mediaset:FU"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/focus_cFU"
     },
@@ -233,7 +249,8 @@
      "number": 39,
      "guide": [
       "Top.Crime.it",
-      "TOPcrime.HD..168.it"
+      "TOPcrime.HD..168.it",
+      "mediaset:LT"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/topcrime_cLT"
     },
@@ -241,7 +258,8 @@
      "name": "Boing",
      "number": 40,
      "guide": [
-      "Boing.it"
+      "Boing.it",
+      "mediaset:KB"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/kids_cKB"
     },
@@ -257,7 +275,8 @@
      "number": 42,
      "guide": [
       "Rai.Gulp..5042.it",
-      "RaiGulp.it"
+      "RaiGulp.it",
+      "raiplay:rai-gulp"
      ],
      "live": "https://www.raiplay.it/dirette/raigulp"
     },
@@ -266,7 +285,8 @@
      "number": 43,
      "guide": [
       "Rai.Yoyo..5043.it",
-      "RaiYoyo.it"
+      "RaiYoyo.it",
+      "raiplay:rai-yoyo"
      ],
      "live": "https://www.raiplay.it/dirette/raiyoyo"
     },
@@ -281,7 +301,8 @@
      "name": "Cartoonito",
      "number": 46,
      "guide": [
-      "Cartoonito.it"
+      "Cartoonito.it",
+      "mediaset:LA"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/kids_cLA"
     },
@@ -297,7 +318,8 @@
      "number": 48,
      "guide": [
       "Rai.News.24..508.it",
-      "RaiNews24.it"
+      "RaiNews24.it",
+      "raiplay:rai-news-24"
      ],
      "live": "https://www.raiplay.it/dirette/rainews24"
     },
@@ -305,7 +327,8 @@
      "name": "Italia 2",
      "number": 49,
      "guide": [
-      "Italia.2.it"
+      "Italia.2.it",
+      "mediaset:I2"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/italia2_cI2"
     },
@@ -321,7 +344,8 @@
      "name": "TGCom24",
      "number": 51,
      "guide": [
-      "TGCom.it"
+      "TGCom.it",
+      "mediaset:KF"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/video_cKF"
     },
@@ -339,7 +363,8 @@
      "number": 54,
      "guide": [
       "Rai.Storia..5054.it",
-      "RaiStoria.it"
+      "RaiStoria.it",
+      "raiplay:rai-storia"
      ],
      "live": "https://www.raiplay.it/dirette/raistoria"
     },
@@ -347,7 +372,8 @@
      "name": "Mediaset Extra",
      "number": 55,
      "guide": [
-      "Mediaset.Extra.it"
+      "Mediaset.Extra.it",
+      "mediaset:KQ"
      ],
      "live": "https://mediasetinfinity.mediaset.it/diretta/mediasetextra_cKQ"
     },
@@ -372,7 +398,8 @@
      "number": 58,
      "guide": [
       "RAI.Sport...227.it",
-      "RaiSport.it"
+      "RaiSport.it",
+      "raiplay:rai-sport"
      ],
      "live": "https://www.raiplay.it/dirette/raisport"
     },
