@@ -2,7 +2,7 @@
 
 TvHere is an open TV guide for Android, focused on Italian channels and extendable to the rest of Europe. The interface follows Android’s language settings and is available in English and Italian.
 
-Status: phase 1 of the [feasibility study and work plan](PLAN.md) (in Italian). The app keeps the Italian XMLTV guide on the phone, downloading it again only when it changes, and has its tabs, settings, themes, languages, and GitHub update checks in place. Channel lists and schedules come next.
+Status: phase 2 of the [feasibility study and work plan](PLAN.md) (in Italian). The app keeps a copy of the epgshare01 XMLTV guide for Italy on the phone, downloading it only when it changes, and lists 92 main channels in remote order (free-to-air by channel number, then Sky and DAZN) with what each is showing now. The On now view and each channel's schedule come next.
 
 ## Data sources
 

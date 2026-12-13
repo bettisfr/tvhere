@@ -1,0 +1,88 @@
+package it.tvhere.app.epg;
+
+import android.content.Context;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * The channels a viewer expects, in the order of their remote: the free-to-air channels by their number,
+ * then the pay channels. Each names the guide channels that may carry its schedule; the guide often lists
+ * one channel more than once, so the one with the most programmes is used.
+ */
+public final class ChannelCatalog {
+    public enum Group { FREE, SKY, DAZN }
+
+    /** {@code number} is the free-to-air channel number, 0 for pay channels. */
+    public record Entry(String name, int number, Group group, List<String> guideIds) {}
+
+    /** A catalogue channel and the guide channel that carries its schedule, null when none does. */
+    public record Listed(Entry entry, String guideId) {}
+
+    private ChannelCatalog() {}
+
+    public static List<Entry> load(Context context, String country) throws IOException, JSONException {
+        String name = "channels-" + country.toLowerCase(java.util.Locale.ROOT) + ".json";
+        try (InputStream in = context.getAssets().open(name)) {
+            ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+            byte[] buffer = new byte[8192];
+            for (int read; (read = in.read(buffer)) > 0; ) bytes.write(buffer, 0, read);
+            return parse(bytes.toString(StandardCharsets.UTF_8.name()));
+        }
+    }
+
+    public static List<Entry> parse(String json) throws JSONException {
+        List<Entry> entries = new ArrayList<>();
+        JSONArray groups = new JSONObject(json).getJSONArray("groups");
+        for (int g = 0; g < groups.length(); g++) {
+            JSONObject group = groups.getJSONObject(g);
+            Group kind = Group.valueOf(group.getString("id").toUpperCase(java.util.Locale.ROOT));
+            JSONArray channels = group.getJSONArray("channels");
+            for (int c = 0; c < channels.length(); c++) {
+                JSONObject channel = channels.getJSONObject(c);
+                JSONArray guide = channel.getJSONArray("guide");
+                List<String> ids = new ArrayList<>(guide.length());
+                for (int i = 0; i < guide.length(); i++) ids.add(guide.getString(i));
+                entries.add(new Entry(channel.getString("name"), channel.optInt("number", 0), kind,
+                        Collections.unmodifiableList(ids)));
+            }
+        }
+        return entries;
+    }
+
+    /**
+     * Pairs each entry with its guide channel, given how many programmes each guide channel has.
+     * Free-to-air channels come first by number; the others keep the catalogue's order.
+     */
+    public static List<Listed> resolve(List<Entry> entries, Map<String, Integer> programmeCounts) {
+        List<Listed> listed = new ArrayList<>(entries.size());
+        for (Entry entry : entries) {
+            String best = null;
+            int most = 0;
+            for (String id : entry.guideIds()) {
+                int count = programmeCounts.getOrDefault(id, 0);
+                if (count > most) {
+                    most = count;
+                    best = id;
+                }
+            }
+            listed.add(new Listed(entry, best));
+        }
+        listed.sort((a, b) -> {
+            int group = a.entry().group().compareTo(b.entry().group());
+            if (group != 0 || a.entry().group() != Group.FREE) return group;
+            return Integer.compare(a.entry().number(), b.entry().number());
+        });
+        return listed;
+    }
+}

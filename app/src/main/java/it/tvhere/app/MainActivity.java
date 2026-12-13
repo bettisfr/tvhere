@@ -12,8 +12,12 @@ import android.widget.TextView;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 
+import it.tvhere.app.epg.ChannelCatalog;
 import it.tvhere.app.epg.EpgDatabase;
 import it.tvhere.app.net.Background;
 import it.tvhere.app.sources.EpgRefresh;
@@ -21,7 +25,7 @@ import it.tvhere.app.update.GitHubUpdates;
 
 /**
  * The dashboard: the guide's country at the top, the On now and Channels tabs, and settings.
- * The tabs show placeholders until the schedules arrive; a card summarises the guide on the phone.
+ * Channels lists the main channels in remote order with what each is showing; a card summarises the guide.
  */
 public final class MainActivity extends Activity {
     private static final int SETTINGS = 1;
@@ -35,6 +39,8 @@ public final class MainActivity extends Activity {
     private View channelsTab;
     private Tab tab = Tab.NOW;
     private EpgDatabase.Summary guide;
+    private List<ChannelCatalog.Listed> channels = new ArrayList<>();
+    private Map<String, EpgDatabase.OnAir> onAir = Map.of();
     private boolean guideLoading;
     private boolean guideFailed;
     private int appliedTheme;
@@ -85,6 +91,8 @@ public final class MainActivity extends Activity {
         EpgDatabase db = EpgDatabase.get(this);
         Background.IO.execute(() -> {
             EpgDatabase.Summary summary;
+            List<ChannelCatalog.Listed> listed = new ArrayList<>();
+            Map<String, EpgDatabase.OnAir> showing = Map.of();
             try {
                 summary = EpgRefresh.refresh(db, COUNTRY, force);
             } catch (Exception error) {
@@ -92,12 +100,22 @@ public final class MainActivity extends Activity {
                 summary = db.summary();
                 if (summary.programmes() == 0) summary = null;
             }
+            try {
+                listed = ChannelCatalog.resolve(ChannelCatalog.load(this, COUNTRY), db.programmeCounts());
+                showing = db.onAir(System.currentTimeMillis() / 1000);
+            } catch (Exception error) {
+                android.util.Log.w("TvHere", "Channel list failed", error);
+            }
             EpgDatabase.Summary result = summary;
+            List<ChannelCatalog.Listed> resultChannels = listed;
+            Map<String, EpgDatabase.OnAir> resultOnAir = showing;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 guideLoading = false;
                 guideFailed = result == null;
                 guide = result;
+                channels = resultChannels;
+                onAir = resultOnAir;
                 render();
             });
         });
@@ -118,8 +136,45 @@ public final class MainActivity extends Activity {
         if (tab == Tab.NOW) {
             addCard(getString(R.string.now_coming_title), getString(R.string.now_coming_body), null);
         } else {
-            addCard(getString(R.string.channels_coming_title), getString(R.string.channels_coming_body), null);
+            addChannels();
         }
+    }
+
+    /** One card per group of channels, each row with the channel's number, name and current programme. */
+    private void addChannels() {
+        DateTimeFormatter time = DateTimeFormatter.ofPattern("HH:mm").withZone(ZoneId.systemDefault());
+        LinearLayout card = null;
+        ChannelCatalog.Group group = null;
+        for (ChannelCatalog.Listed channel : channels) {
+            if (channel.entry().group() != group) {
+                group = channel.entry().group();
+                card = (LinearLayout) getLayoutInflater().inflate(R.layout.dashboard_card, content, false);
+                ((TextView) card.findViewById(R.id.card_title)).setText(groupName(group));
+                card.removeView(card.findViewById(R.id.card_body));
+                card.removeView(card.findViewById(R.id.card_action));
+                content.addView(card);
+            }
+            View row = getLayoutInflater().inflate(R.layout.channel_row, card, false);
+            int number = channel.entry().number();
+            ((TextView) row.findViewById(R.id.channel_number)).setText(number > 0 ? Integer.toString(number) : "");
+            ((TextView) row.findViewById(R.id.channel_name)).setText(channel.entry().name());
+            EpgDatabase.OnAir showing = channel.guideId() == null ? null : onAir.get(channel.guideId());
+            String now;
+            if (channel.guideId() == null) now = getString(R.string.channel_no_guide);
+            else if (showing == null) now = getString(R.string.channel_off_air);
+            else now = getString(R.string.channel_on_air, time.format(Instant.ofEpochSecond(showing.start())),
+                    showing.title());
+            ((TextView) row.findViewById(R.id.channel_now)).setText(now);
+            card.addView(row);
+        }
+    }
+
+    private int groupName(ChannelCatalog.Group group) {
+        return switch (group) {
+            case FREE -> R.string.group_free;
+            case SKY -> R.string.group_sky;
+            case DAZN -> R.string.group_dazn;
+        };
     }
 
     private String guideText() {

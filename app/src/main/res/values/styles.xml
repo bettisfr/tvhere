@@ -33,6 +33,13 @@
         <item name="android:paddingBottom">8dp</item>
     </style>
 
+    <!-- A channel's number in the Channels list. -->
+    <style name="TvText.ChannelNumber">
+        <item name="android:textSize">@dimen/tv_text_subhead</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/tv_accent</item>
+    </style>
+
     <style name="TvText.Loading">
         <item name="android:textSize">@dimen/tv_text_subhead</item>
         <item name="android:textColor">@color/tv_muted</item>

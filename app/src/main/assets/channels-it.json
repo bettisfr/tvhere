@@ -1,0 +1,640 @@
+{
+ "country": "IT",
+ "groups": [
+  {
+   "id": "free",
+   "channels": [
+    {
+     "name": "Rai 1",
+     "number": 1,
+     "guide": [
+      "Rai.1.HD..101.it",
+      "Rai1.it"
+     ]
+    },
+    {
+     "name": "Rai 2",
+     "number": 2,
+     "guide": [
+      "Rai.2.HD..102.it",
+      "Rai2.it"
+     ]
+    },
+    {
+     "name": "Rai 3",
+     "number": 3,
+     "guide": [
+      "Rai.3.HD..103.it",
+      "Rai3.it"
+     ]
+    },
+    {
+     "name": "Rete 4",
+     "number": 4,
+     "guide": [
+      "Rete.4.it"
+     ]
+    },
+    {
+     "name": "Canale 5",
+     "number": 5,
+     "guide": [
+      "Canale.5.it"
+     ]
+    },
+    {
+     "name": "Italia 1",
+     "number": 6,
+     "guide": [
+      "Italia.1.it"
+     ]
+    },
+    {
+     "name": "La7",
+     "number": 7,
+     "guide": [
+      "LA7.HD.it"
+     ]
+    },
+    {
+     "name": "TV8",
+     "number": 8,
+     "guide": [
+      "TV8.HD.it"
+     ]
+    },
+    {
+     "name": "Nove",
+     "number": 9,
+     "guide": [
+      "Nove.it",
+      "NOVE.HD..149.it"
+     ]
+    },
+    {
+     "name": "20 Mediaset",
+     "number": 20,
+     "guide": [
+      "20.it"
+     ]
+    },
+    {
+     "name": "Rai 4",
+     "number": 21,
+     "guide": [
+      "Rai.4..5021.it",
+      "Rai4.it"
+     ]
+    },
+    {
+     "name": "Iris",
+     "number": 22,
+     "guide": [
+      "Iris.it"
+     ]
+    },
+    {
+     "name": "Rai 5",
+     "number": 23,
+     "guide": [
+      "Rai.5..5023.it",
+      "Rai5.it"
+     ]
+    },
+    {
+     "name": "Rai Movie",
+     "number": 24,
+     "guide": [
+      "Rai.Movie..5024.it",
+      "RaiMovie.it"
+     ]
+    },
+    {
+     "name": "Rai Premium",
+     "number": 25,
+     "guide": [
+      "Rai.Premium..5025.it",
+      "RaiPremium.it"
+     ]
+    },
+    {
+     "name": "Cielo",
+     "number": 26,
+     "guide": [
+      "cielo.it"
+     ]
+    },
+    {
+     "name": "Twentyseven",
+     "number": 27,
+     "guide": [
+      "27.Twentyseven.it"
+     ]
+    },
+    {
+     "name": "La7d",
+     "number": 29,
+     "guide": [
+      "LA7D.it"
+     ]
+    },
+    {
+     "name": "La5",
+     "number": 30,
+     "guide": [
+      "La.5.it"
+     ]
+    },
+    {
+     "name": "Real Time",
+     "number": 31,
+     "guide": [
+      "Real.Time.it",
+      "Real.Time.HD..160.it"
+     ]
+    },
+    {
+     "name": "QVC",
+     "number": 32,
+     "guide": [
+      "QVC.it"
+     ]
+    },
+    {
+     "name": "Food Network",
+     "number": 33,
+     "guide": [
+      "Food.Network.it",
+      "Food.Network.HD..417.it"
+     ]
+    },
+    {
+     "name": "Cine34",
+     "number": 34,
+     "guide": [
+      "Cine34.it"
+     ]
+    },
+    {
+     "name": "Focus",
+     "number": 35,
+     "guide": [
+      "Focus.it"
+     ]
+    },
+    {
+     "name": "RTL 102.5",
+     "number": 36,
+     "guide": [
+      "RTL.102.5.HD.it"
+     ]
+    },
+    {
+     "name": "Warner TV",
+     "number": 37,
+     "guide": [
+      "Warner.TV.it"
+     ]
+    },
+    {
+     "name": "Giallo",
+     "number": 38,
+     "guide": [
+      "Giallo.TV.it",
+      "GIALLO.HD..167.it"
+     ]
+    },
+    {
+     "name": "Top Crime",
+     "number": 39,
+     "guide": [
+      "Top.Crime.it",
+      "TOPcrime.HD..168.it"
+     ]
+    },
+    {
+     "name": "Boing",
+     "number": 40,
+     "guide": [
+      "Boing.it"
+     ]
+    },
+    {
+     "name": "K2",
+     "number": 41,
+     "guide": [
+      "K2.it"
+     ]
+    },
+    {
+     "name": "Rai Gulp",
+     "number": 42,
+     "guide": [
+      "Rai.Gulp..5042.it",
+      "RaiGulp.it"
+     ]
+    },
+    {
+     "name": "Rai Yoyo",
+     "number": 43,
+     "guide": [
+      "Rai.Yoyo..5043.it",
+      "RaiYoyo.it"
+     ]
+    },
+    {
+     "name": "Frisbee",
+     "number": 44,
+     "guide": [
+      "Frisbee.it"
+     ]
+    },
+    {
+     "name": "Cartoonito",
+     "number": 46,
+     "guide": [
+      "Cartoonito.it"
+     ]
+    },
+    {
+     "name": "Super!",
+     "number": 47,
+     "guide": [
+      "Super!.it"
+     ]
+    },
+    {
+     "name": "Rai News 24",
+     "number": 48,
+     "guide": [
+      "Rai.News.24..508.it",
+      "RaiNews24.it"
+     ]
+    },
+    {
+     "name": "Italia 2",
+     "number": 49,
+     "guide": [
+      "Italia.2.it"
+     ]
+    },
+    {
+     "name": "Sky TG24",
+     "number": 50,
+     "guide": [
+      "Sky.TG24.it"
+     ]
+    },
+    {
+     "name": "TGCom24",
+     "number": 51,
+     "guide": [
+      "TGCom.it"
+     ]
+    },
+    {
+     "name": "DMAX",
+     "number": 52,
+     "guide": [
+      "DMAX.it",
+      "DMAX.HD..170.it"
+     ]
+    },
+    {
+     "name": "Rai Storia",
+     "number": 54,
+     "guide": [
+      "Rai.Storia..5054.it",
+      "RaiStoria.it"
+     ]
+    },
+    {
+     "name": "Mediaset Extra",
+     "number": 55,
+     "guide": [
+      "Mediaset.Extra.it"
+     ]
+    },
+    {
+     "name": "HGTV",
+     "number": 56,
+     "guide": [
+      "HGTV.it",
+      "HGTV.HD..418.it"
+     ]
+    },
+    {
+     "name": "Rai Scuola",
+     "number": 57,
+     "guide": [
+      "RaiScuola.it"
+     ]
+    },
+    {
+     "name": "Rai Sport",
+     "number": 58,
+     "guide": [
+      "RAI.Sport...227.it",
+      "RaiSport.it"
+     ]
+    },
+    {
+     "name": "Motor Trend",
+     "number": 59,
+     "guide": [
+      "Motor.Trend.it",
+      "Motor.Trend.HD..419.it"
+     ]
+    },
+    {
+     "name": "Sportitalia",
+     "number": 60,
+     "guide": [
+      "Sportitalia.HD.it"
+     ]
+    },
+    {
+     "name": "SuperTennis",
+     "number": 64,
+     "guide": [
+      "SuperTennis.HD.it"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "sky",
+   "channels": [
+    {
+     "name": "Sky Uno",
+     "guide": [
+      "Sky.Uno.it"
+     ]
+    },
+    {
+     "name": "Sky Atlantic",
+     "guide": [
+      "Sky.Atlantic.it"
+     ]
+    },
+    {
+     "name": "Sky Serie",
+     "guide": [
+      "Sky.Serie.it"
+     ]
+    },
+    {
+     "name": "Sky Investigation",
+     "guide": [
+      "Sky.Investigation.it"
+     ]
+    },
+    {
+     "name": "Sky Crime",
+     "guide": [
+      "Sky.Crime.it"
+     ]
+    },
+    {
+     "name": "Sky Collection",
+     "guide": [
+      "Sky.Collection.it"
+     ]
+    },
+    {
+     "name": "Sky Arte",
+     "guide": [
+      "Sky.Arte.it"
+     ]
+    },
+    {
+     "name": "Sky Documentaries",
+     "guide": [
+      "Sky.Documentaries.it"
+     ]
+    },
+    {
+     "name": "Sky Nature",
+     "guide": [
+      "Sky.Nature.it"
+     ]
+    },
+    {
+     "name": "Sky Adventure",
+     "guide": [
+      "Sky.Adventure.it"
+     ]
+    },
+    {
+     "name": "Comedy Central",
+     "guide": [
+      "Comedy.Central.it"
+     ]
+    },
+    {
+     "name": "History",
+     "guide": [
+      "History.it"
+     ]
+    },
+    {
+     "name": "Discovery Channel",
+     "guide": [
+      "Discovery.Channel.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Uno",
+     "guide": [
+      "Sky.Cinema.Uno.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Due",
+     "guide": [
+      "Sky.Cinema.Due.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Collection",
+     "guide": [
+      "Sky.Cinema.Collection.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Family",
+     "guide": [
+      "Sky.Cinema.Family.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Action",
+     "guide": [
+      "Sky.Cinema.Action.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Suspense",
+     "guide": [
+      "Sky.Cinema.Suspense.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Romance",
+     "guide": [
+      "Sky.Cinema.Romance.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Drama",
+     "guide": [
+      "Sky.Cinema.Drama.it"
+     ]
+    },
+    {
+     "name": "Sky Cinema Comedy",
+     "guide": [
+      "Sky.Cinema.Comedy.it"
+     ]
+    },
+    {
+     "name": "Sky Sport 24",
+     "guide": [
+      "Sky.Sport.24.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Uno",
+     "guide": [
+      "Sky.Sport.Uno.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Calcio",
+     "guide": [
+      "Sky.Sport.Calcio.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Max",
+     "guide": [
+      "Sky.Sport.Max.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Arena",
+     "guide": [
+      "Sky.Sport.Arena.it"
+     ]
+    },
+    {
+     "name": "Sky Sport F1",
+     "guide": [
+      "Sky.Sport.F1.it"
+     ]
+    },
+    {
+     "name": "Sky Sport MotoGP",
+     "guide": [
+      "Sky.Sport.MotoGP.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Tennis",
+     "guide": [
+      "Sky.Sport.Tennis.it"
+     ]
+    },
+    {
+     "name": "Sky Sport NBA",
+     "guide": [
+      "Sky.Sport.NBA.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Golf",
+     "guide": [
+      "Sky.Sport.Golf.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Mix",
+     "guide": [
+      "Sky.Sport.Mix.it"
+     ]
+    },
+    {
+     "name": "Sky Sport Legend",
+     "guide": [
+      "Sky.Sport.Legend.it"
+     ]
+    },
+    {
+     "name": "Eurosport",
+     "guide": [
+      "Eurosport.Italia.it"
+     ]
+    },
+    {
+     "name": "Eurosport 2",
+     "guide": [
+      "Eurosport.2.Italia.it"
+     ]
+    },
+    {
+     "name": "DeAKids",
+     "guide": [
+      "DeAKids.it"
+     ]
+    },
+    {
+     "name": "DeAJunior",
+     "guide": [
+      "DeAJunior.it"
+     ]
+    },
+    {
+     "name": "Nickelodeon",
+     "guide": [
+      "Nickelodeon.it"
+     ]
+    },
+    {
+     "name": "Nick Jr",
+     "guide": [
+      "Nick.Jr.it"
+     ]
+    },
+    {
+     "name": "Cartoon Network",
+     "guide": [
+      "Cartoon.Network.it"
+     ]
+    },
+    {
+     "name": "Boomerang",
+     "guide": [
+      "Boomerang.it"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dazn",
+   "channels": [
+    {
+     "name": "DAZN 1",
+     "guide": [
+      "DAZN.1.it.it"
+     ]
+    },
+    {
+     "name": "DAZN 2",
+     "guide": [
+      "DAZN.2.it.it"
+     ]
+    }
+   ]
+  }
+ ]
+}

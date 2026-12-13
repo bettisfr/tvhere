@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.database.sqlite.SQLiteStatement;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -18,6 +19,9 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     public static final long KEEP_ENDED_SECONDS = 24 * 3600;
 
     public record Summary(int channels, int programmes, long first, long last) {}
+
+    /** The programme a channel is showing: enough for a list row. */
+    public record OnAir(String title, long start, long stop) {}
 
     private static EpgDatabase instance;
 
@@ -107,6 +111,29 @@ public final class EpgDatabase extends SQLiteOpenHelper {
             row.moveToFirst();
             return new Summary(row.getInt(0), row.getInt(1), row.getLong(2), row.getLong(3));
         }
+    }
+
+    /** How many programmes each guide channel has. */
+    public Map<String, Integer> programmeCounts() {
+        Map<String, Integer> counts = new HashMap<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT channel_id, COUNT(*) FROM programme"
+                + " GROUP BY channel_id", null)) {
+            while (rows.moveToNext()) counts.put(rows.getString(0), rows.getInt(1));
+        }
+        return counts;
+    }
+
+    /** What each guide channel is showing at {@code now}, in epoch seconds. */
+    public Map<String, OnAir> onAir(long now) {
+        Map<String, OnAir> showing = new HashMap<>();
+        String[] moment = {Long.toString(now), Long.toString(now)};
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT channel_id, title, start, stop FROM programme"
+                + " WHERE start <= ? AND stop > ?", moment)) {
+            while (rows.moveToNext()) {
+                showing.put(rows.getString(0), new OnAir(rows.getString(1), rows.getLong(2), rows.getLong(3)));
+            }
+        }
+        return showing;
     }
 
     public String meta(String key) {

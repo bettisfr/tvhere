@@ -15,9 +15,13 @@
 
     <string name="now_coming_title">On now</string>
     <string name="now_coming_body">What is on now and next on your favourite channels arrives in the next version.</string>
-    <string name="channels_coming_title">Channels</string>
-    <string name="channels_coming_body">Each channel’s schedule, day by day, arrives in the next version.</string>
 
+    <string name="group_free">Free-to-air</string>
+    <string name="group_sky">Sky</string>
+    <string name="group_dazn">DAZN</string>
+    <string name="channel_on_air">%1$s · %2$s</string>
+    <string name="channel_no_guide">No guide for this channel</string>
+    <string name="channel_off_air">Nothing on the guide now</string>
     <string name="guide_title">TV guide</string>
     <string name="guide_loading">Downloading the TV guide…</string>
     <string name="guide_failed">Could not download the TV guide.</string>

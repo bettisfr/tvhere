@@ -14,9 +14,13 @@
 
     <string name="now_coming_title">In onda</string>
     <string name="now_coming_body">Cosa va in onda adesso e dopo sui tuoi canali preferiti arriva nella prossima versione.</string>
-    <string name="channels_coming_title">Canali</string>
-    <string name="channels_coming_body">Il palinsesto di ogni canale, giorno per giorno, arriva nella prossima versione.</string>
 
+    <string name="group_free">Digitale terrestre</string>
+    <string name="group_sky">Sky</string>
+    <string name="group_dazn">DAZN</string>
+    <string name="channel_on_air">%1$s · %2$s</string>
+    <string name="channel_no_guide">Guida non disponibile per questo canale</string>
+    <string name="channel_off_air">Niente in guida in questo momento</string>
     <string name="guide_title">Guida TV</string>
     <string name="guide_loading">Scaricamento della guida TV…</string>
     <string name="guide_failed">Impossibile scaricare la guida TV.</string>
