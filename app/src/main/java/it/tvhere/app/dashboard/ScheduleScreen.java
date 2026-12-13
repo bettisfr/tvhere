@@ -34,7 +34,7 @@ public final class ScheduleScreen {
     }
 
     private static final int DAYS_BACK = 1;
-    private static final int DAYS_AHEAD = 4;
+    private static final int DAYS_AHEAD = 7; // The broadcasters' own schedules reach a week ahead.
 
     private final Activity activity;
     private final ProgramSheet details;

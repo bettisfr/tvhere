@@ -41,7 +41,8 @@ public final class RaiPlayRefresh {
     public static boolean refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
         long now = System.currentTimeMillis();
         // The channels asked for: a catalog that gained some fetches again at once.
-        StringBuilder wanted = new StringBuilder();
+        // The parsing's version too, so a change in how schedules are read fetches them again.
+        StringBuilder wanted = new StringBuilder("v2;");
         for (ChannelCatalog.Entry entry : entries) {
             for (String id : entry.guideIds()) if (id.startsWith(EpgDatabase.RAIPLAY_PREFIX)) wanted.append(id).append(',');
         }
@@ -124,7 +125,7 @@ public final class RaiPlayRefresh {
             String title = episode > 0 && series != null && subtitle != null ? series : name;
             if (title.equals(name) && subtitle != null && name.contains(subtitle)) subtitle = null;
             JSONObject dfp = event.optJSONObject("dfp");
-            String typology = dfp == null ? null : text(dfp, "escaped_typology_name");
+            String typology = dfp == null ? null : category(text(dfp, "escaped_typology_name"));
             String image = text(event, "image");
             if (image != null && image.startsWith("/")) image = "https://www.raiplay.it" + image;
             else if (image != null && !image.startsWith("https://")) image = null;
@@ -133,6 +134,21 @@ public final class RaiPlayRefresh {
                     false, List.of(), List.of()));
         }
         return programs;
+    }
+
+    /**
+     * RaiPlay's typology as a viewer reads it: its values are joined words such as "SerieTV". The catch-all
+     * "ProgrammiTv" and unknown values say nothing and are left out.
+     */
+    static String category(String typology) {
+        if (typology == null) return null;
+        return switch (typology) {
+            case "Kids" -> "Bambini";
+            case "SerieTV" -> "Serie TV";
+            case "Fiction", "Sport", "Documentari", "Film", "Musica", "Teatro" -> typology;
+            case "Informazionerubrichespeciali" -> "Informazione";
+            default -> null;
+        };
     }
 
     private static String text(JSONObject object, String key) {

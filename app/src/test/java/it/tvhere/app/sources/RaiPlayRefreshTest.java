@@ -40,6 +40,13 @@ public class RaiPlayRefreshTest {
         assertEquals(3, series.episode());
     }
 
+    @Test public void namesCategoriesForViewers() {
+        assertEquals("Serie TV", RaiPlayRefresh.category("SerieTV"));
+        assertEquals("Film", RaiPlayRefresh.category("Film"));
+        assertNull(RaiPlayRefresh.category("ProgrammiTv"));
+        assertNull(RaiPlayRefresh.category("Qualcosaltro"));
+    }
+
     @Test public void readsDurations() {
         assertEquals(4 * 3600 + 20 * 60, RaiPlayRefresh.seconds("04:20:00"));
         assertEquals(0, RaiPlayRefresh.seconds("soon"));
