@@ -11,7 +11,6 @@
     <string name="tab_now">On now</string>
     <string name="tab_channels">Channels</string>
     <string name="retry">Retry</string>
-    <string name="country_italy">Italy</string>
 
 
     <string name="tab_grid">Grid</string>
@@ -148,4 +147,11 @@
     <string name="app_details">App settings</string>
     <string name="repeating">Every episode</string>
     <string name="upcoming_alerts">Upcoming</string>
+    <string name="guide_country">Guide country</string>
+    <string name="continent_europe">Europe</string>
+    <string name="continent_africa">Africa</string>
+    <string name="continent_north_america">North America</string>
+    <string name="continent_south_america">South America</string>
+    <string name="continent_asia">Asia</string>
+    <string name="continent_oceania">Oceania</string>
 </resources>

@@ -10,7 +10,6 @@
     <string name="tab_now">In onda</string>
     <string name="tab_channels">Canali</string>
     <string name="retry">Riprova</string>
-    <string name="country_italy">Italia</string>
 
 
     <string name="tab_grid">Griglia</string>
@@ -145,4 +144,11 @@
     <string name="app_details">Impostazioni app</string>
     <string name="repeating">Ogni episodio</string>
     <string name="upcoming_alerts">In programma</string>
+    <string name="guide_country">Paese della guida</string>
+    <string name="continent_europe">Europa</string>
+    <string name="continent_africa">Africa</string>
+    <string name="continent_north_america">America del Nord</string>
+    <string name="continent_south_america">America del Sud</string>
+    <string name="continent_asia">Asia</string>
+    <string name="continent_oceania">Oceania</string>
 </resources>

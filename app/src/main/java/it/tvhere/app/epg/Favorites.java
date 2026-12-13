@@ -56,6 +56,8 @@ public final class Favorites {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getSharedPreferences(FILE, Context.MODE_PRIVATE);
+        String country = GuideCountry.selected(context);
+        return context.getSharedPreferences(GuideCountry.ITALY.equals(country) ? FILE : FILE + "_" + country,
+                Context.MODE_PRIVATE);
     }
 }

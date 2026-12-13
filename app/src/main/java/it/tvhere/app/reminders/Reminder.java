@@ -8,9 +8,12 @@ import it.tvhere.app.epg.Titles;
 
 /** Epoch seconds. A series keeps its original lower bound and the last airing already notified. */
 public record Reminder(String channel, String guideId, String title, long start, int minutes,
-                       boolean series, long sent) {
+                       boolean series, long sent, String country) {
+    public Reminder(String channel, String guideId, String title, long start, int minutes, boolean series, long sent) {
+        this(channel, guideId, title, start, minutes, series, sent, "IT");
+    }
     public String key() {
-        return channel + "\n" + normalized(title) + "\n" + (series ? "series" : start);
+        return ("IT".equals(country) ? "" : country + "\n") + channel + "\n" + normalized(title) + "\n" + (series ? "series" : start);
     }
 
     static String normalized(String title) {
@@ -24,16 +27,16 @@ public record Reminder(String channel, String guideId, String title, long start,
     long trigger(long airing) { return airing - minutes * 60L; }
 
     Reminder delivered(long airing) {
-        return new Reminder(channel, guideId, title, start, minutes, series, airing);
+        return new Reminder(channel, guideId, title, start, minutes, series, airing, country);
     }
 
     String encode() {
-        return new JSONArray().put(channel).put(guideId).put(title).put(start).put(minutes).put(series).put(sent).toString();
+        return new JSONArray().put(channel).put(guideId).put(title).put(start).put(minutes).put(series).put(sent).put(country).toString();
     }
 
     static Reminder decode(String raw) throws JSONException {
         JSONArray data = new JSONArray(raw);
         return new Reminder(data.getString(0), data.getString(1), data.getString(2), data.getLong(3),
-                data.getInt(4), data.getBoolean(5), data.getLong(6));
+                data.getInt(4), data.getBoolean(5), data.getLong(6), data.optString(7, "IT"));
     }
 }

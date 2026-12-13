@@ -1,6 +1,7 @@
 package it.tvhere.app;
 
 import android.app.Activity;
+import it.tvhere.app.epg.GuideCountry;
 import android.content.Intent;
 import android.net.Uri;
 import android.provider.Settings;
@@ -110,6 +111,9 @@ public final class SettingsActivity extends Activity {
             TvTheme.savePreference(this, index);
             recreate();
         });
+        Locale locale = getResources().getConfiguration().getLocales().get(0);
+        subpage(screen, R.id.setting_country, GuideCountry.name(GuideCountry.selected(this), locale),
+                panel -> addCountries(panel, locale));
         choice(screen, R.id.setting_language, new String[]{
                 getString(R.string.theme_system), getString(R.string.language_italian), getString(R.string.language_english)
         }, () -> TvLanguage.preference(this), index -> {
@@ -188,6 +192,38 @@ public final class SettingsActivity extends Activity {
             populate.accept(page.findViewById(R.id.settings_panel));
             setContentView(page);
         });
+    }
+
+    private void addCountries(LinearLayout panel, Locale locale) {
+        RadioGroup options = new RadioGroup(this);
+        options.setOrientation(RadioGroup.VERTICAL);
+        String selected = GuideCountry.selected(this);
+        for (GuideCountry.Continent continent : GuideCountry.Continent.values()) {
+            TextView heading = new TextView(this, null, 0, R.style.SettingsText_SectionTitle);
+            heading.setText(switch (continent) {
+                case EUROPE -> R.string.continent_europe;
+                case AFRICA -> R.string.continent_africa;
+                case NORTH_AMERICA -> R.string.continent_north_america;
+                case SOUTH_AMERICA -> R.string.continent_south_america;
+                case ASIA -> R.string.continent_asia;
+                case OCEANIA -> R.string.continent_oceania;
+            });
+            if (android.os.Build.VERSION.SDK_INT >= 28) heading.setAccessibilityHeading(true);
+            options.addView(heading);
+            for (String code : continent.choices(locale)) {
+                RadioButton option = (RadioButton) getLayoutInflater().inflate(R.layout.settings_choice, options, false);
+                option.setId(View.generateViewId());
+                option.setText(GuideCountry.name(code, locale));
+                options.addView(option);
+                if (code.equals(selected)) options.check(option.getId());
+                option.setOnClickListener(v -> {
+                    if (code.equals(selected)) return;
+                    GuideCountry.select(this, code);
+                    showOverview();
+                });
+            }
+        }
+        panel.addView(options);
     }
 
     private void addChoices(LinearLayout panel, String[] values, IntSupplier selected, IntConsumer save) {

@@ -59,7 +59,7 @@ public final class ReminderReceiver extends BroadcastReceiver {
         if (old != null) edit.remove(old.key());
         if (replacement != null) {
             for (Reminder existing : all(context)) {
-                if (existing.channel().equals(replacement.channel())
+                if (existing.country().equals(replacement.country()) && existing.channel().equals(replacement.channel())
                         && Reminder.normalized(existing.title()).equals(Reminder.normalized(replacement.title()))
                         && replacement.series() && !existing.series()
                         && existing.start() >= replacement.start()) edit.remove(existing.key());
@@ -104,8 +104,8 @@ public final class ReminderReceiver extends BroadcastReceiver {
             catch (org.json.JSONException invalid) { continue; }
             long airing = r.start();
             if (r.series()) {
-                EpgDatabase db = EpgDatabase.get(c);
-                if (sources.isEmpty()) {
+                EpgDatabase db = EpgDatabase.get(c, r.country());
+                if ("IT".equals(r.country()) && sources.isEmpty()) {
                     try {
                         for (ChannelCatalog.Listed entry : ChannelCatalog.resolve(ChannelCatalog.load(c, "IT"),
                                 db.programCounts(), db.onAir(now).keySet())) {
@@ -115,7 +115,8 @@ public final class ReminderReceiver extends BroadcastReceiver {
                         android.util.Log.w("TvHere", "Using saved series channel", error);
                     }
                 }
-                airing = nextEpisode(db, sources.getOrDefault(r.channel(), r.guideId()), r, now);
+                String id = "IT".equals(r.country()) ? sources.getOrDefault(r.channel(), r.guideId()) : r.guideId();
+                airing = nextEpisode(db, id, r, now);
                 if (airing == 0) continue;
             }
             synchronized (ReminderReceiver.class) {

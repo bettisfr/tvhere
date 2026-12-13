@@ -33,6 +33,7 @@ import it.tvhere.app.dashboard.ScheduleScreen;
 import it.tvhere.app.epg.ChannelCatalog;
 import it.tvhere.app.epg.EpgDatabase;
 import it.tvhere.app.epg.Favorites;
+import it.tvhere.app.epg.GuideCountry;
 import it.tvhere.app.epg.Program;
 import it.tvhere.app.epg.Schedule;
 import it.tvhere.app.epg.Titles;
@@ -53,7 +54,7 @@ import it.tvhere.app.views.EpgGrid;
  */
 public final class MainActivity extends Activity {
     private static final int SETTINGS = 1;
-    private static final String COUNTRY = "IT";
+    private String country;
     private static final long TICK_MS = 30_000;
     private static final int GRID_DAYS_BACK = 1;
     private static final int GRID_DAYS_AHEAD = 7;
@@ -68,7 +69,7 @@ public final class MainActivity extends Activity {
     private LocalDate gridDay;
     private int gridGeneration;
     private View[] tabViews;
-    private Tab tab = Tab.NOW;
+    private Tab tab = Tab.GRID;
     private EpgDatabase.Summary guide;
     private List<ChannelCatalog.Entry> catalog = List.of();
     private List<ChannelCatalog.Listed> channels = new ArrayList<>();
@@ -108,13 +109,14 @@ public final class MainActivity extends Activity {
         super.onCreate(state);
         TvTheme.applySystemBars(this);
         appliedTheme = TvTheme.preference(this);
+        country = GuideCountry.selected(this);
         appliedLanguage = TvLanguage.preference(this);
         setContentView(R.layout.main_dashboard);
         times = new Times(this);
         programSheet = new ProgramSheet(this, this::channelName, this::liveLink);
         discover = new it.tvhere.app.dashboard.Discover(this, programSheet);
         scheduleScreen = new ScheduleScreen(this, programSheet);
-        ((TextView) findViewById(R.id.place_header)).setText(R.string.country_italy);
+        ((TextView) findViewById(R.id.place_header)).setText(GuideCountry.name(country, getResources().getConfiguration().getLocales().get(0)));
         content = findViewById(R.id.dashboard_content);
         scroll = findViewById(R.id.dashboard_scroll);
         gridPanel = findViewById(R.id.grid_panel);
@@ -125,8 +127,8 @@ public final class MainActivity extends Activity {
                 startActivityForResult(new Intent(this, SettingsActivity.class), SETTINGS));
         findViewById(R.id.open_filters).setOnClickListener(view -> showFilters());
         hiddenGroups = loadHiddenGroups();
-        hiddenChannels.addAll(getPreferences(MODE_PRIVATE).getStringSet("hiddenChannels", new HashSet<>()));
-        favoritesGrid = getPreferences(MODE_PRIVATE).getBoolean("favoritesGrid", false);
+        hiddenChannels.addAll(getPreferences(MODE_PRIVATE).getStringSet(filterKey("hiddenChannels"), new HashSet<>()));
+        favoritesGrid = getPreferences(MODE_PRIVATE).getBoolean(filterKey("favoritesGrid"), false);
         findViewById(R.id.refresh_guide).setOnClickListener(v -> loadGuide(true));
         content.setOnDragListener(this::onFavoriteDrag);
         swipes = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
@@ -143,7 +145,7 @@ public final class MainActivity extends Activity {
         });
         setUpGrid();
         if (state != null) {
-            tab = Tab.values()[state.getInt("tab", 0)];
+            tab = Tab.values()[state.getInt("tab", Tab.GRID.ordinal())];
             discover.restore(state);
         }
         loadGuide(false);
@@ -210,7 +212,8 @@ public final class MainActivity extends Activity {
         super.onActivityResult(requestCode, resultCode, data);
         if (requestCode == SETTINGS && grid != null) grid.reloadScale();
         if (requestCode == SETTINGS && (appliedTheme != TvTheme.preference(this)
-                || appliedLanguage != TvLanguage.preference(this))) recreate();
+                || appliedLanguage != TvLanguage.preference(this)
+                || !country.equals(GuideCountry.selected(this)))) recreate();
     }
 
     /** Brings the guide on the phone up to date, downloading it only when it changed. */
@@ -221,11 +224,11 @@ public final class MainActivity extends Activity {
         findViewById(R.id.refresh_progress).setVisibility(View.VISIBLE);
         guideFailed = false;
         render();
-        EpgDatabase db = EpgDatabase.get(this);
+        EpgDatabase db = EpgDatabase.get(this, country);
         Background.IO.execute(() -> {
             EpgDatabase.Summary summary;
             try {
-                summary = EpgRefresh.refresh(db, COUNTRY, force);
+                summary = EpgRefresh.refresh(db, country, force);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Guide refresh failed", error);
                 summary = db.summary();
@@ -233,9 +236,15 @@ public final class MainActivity extends Activity {
             }
             List<ChannelCatalog.Entry> entries = List.of();
             try {
-                entries = ChannelCatalog.load(this, COUNTRY);
+                entries = GuideCountry.ITALY.equals(country) ? ChannelCatalog.load(this, country)
+                        : ChannelCatalog.fromGuide(db.channels(), getResources().getConfiguration().getLocales().get(0));
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Channel list failed", error);
+            }
+            if (!GuideCountry.ITALY.equals(country)) {
+                it.tvhere.app.reminders.ReminderReceiver.refresh(this);
+                publishGuide(db, entries, summary, false, true);
+                return;
             }
             publishGuide(db, entries, summary, false, false);
             // Then the broadcasters' own schedules, which reach further ahead; the guide shows meanwhile.
@@ -292,7 +301,7 @@ public final class MainActivity extends Activity {
     private void refreshNow() {
         if (channels.isEmpty() || !scroll.isShown() || dragging) return;
         List<ChannelCatalog.Listed> listed = channels;
-        EpgDatabase db = EpgDatabase.get(this);
+        EpgDatabase db = EpgDatabase.get(this, country);
         Background.IO.execute(() -> {
             Map<String, Schedule.NowNext> showing = nowNextOf(db, listed);
             runOnUiThread(() -> {
@@ -728,7 +737,7 @@ public final class MainActivity extends Activity {
         long from = day.atStartOfDay(times.zone()).toEpochSecond();
         long to = day.plusDays(1).atStartOfDay(times.zone()).toEpochSecond();
         int request = ++gridGeneration;
-        EpgDatabase db = EpgDatabase.get(this);
+        EpgDatabase db = EpgDatabase.get(this, country);
         Background.IO.execute(() -> {
             List<EpgGrid.Row> rows = new ArrayList<>();
             for (ChannelCatalog.Listed channel : shown) {
@@ -752,7 +761,8 @@ public final class MainActivity extends Activity {
         FlowLayout row = sheet.chips();
         Set<ChannelCatalog.Group> hidden = EnumSet.noneOf(ChannelCatalog.Group.class);
         hidden.addAll(hiddenGroups);
-        for (ChannelCatalog.Group group : ChannelCatalog.Group.values()) {
+        for (ChannelCatalog.Group group : GuideCountry.ITALY.equals(country)
+                ? ChannelCatalog.Group.values() : new ChannelCatalog.Group[]{ChannelCatalog.Group.FREE}) {
             sheet.chip(row, getString(groupName(group)), !hidden.contains(group), view -> {
                 if (!hidden.remove(group)) hidden.add(group);
                 view.setSelected(!hidden.contains(group));
@@ -799,16 +809,20 @@ public final class MainActivity extends Activity {
         hiddenGroups = hidden.isEmpty() ? EnumSet.noneOf(ChannelCatalog.Group.class) : EnumSet.copyOf(hidden);
         Set<String> names = new HashSet<>();
         for (ChannelCatalog.Group group : hiddenGroups) names.add(group.name());
-        getPreferences(MODE_PRIVATE).edit().putStringSet("hiddenGroups", names)
-                .putStringSet("hiddenChannels", excluded).putBoolean("favoritesGrid", favoritesOnly).apply();
+        getPreferences(MODE_PRIVATE).edit().putStringSet(filterKey("hiddenGroups"), names)
+                .putStringSet(filterKey("hiddenChannels"), excluded).putBoolean(filterKey("favoritesGrid"), favoritesOnly).apply();
         render();
         loadGrid();
+    }
+
+    private String filterKey(String key) {
+        return GuideCountry.ITALY.equals(country) ? key : key + "_" + country;
     }
 
     private Set<ChannelCatalog.Group> loadHiddenGroups() {
         SharedPreferences prefs = getPreferences(MODE_PRIVATE);
         Set<ChannelCatalog.Group> hidden = EnumSet.noneOf(ChannelCatalog.Group.class);
-        for (String name : prefs.getStringSet("hiddenGroups", Set.of())) {
+        for (String name : prefs.getStringSet(filterKey("hiddenGroups"), Set.of())) {
             try {
                 hidden.add(ChannelCatalog.Group.valueOf(name));
             } catch (IllegalArgumentException gone) {
@@ -832,6 +846,7 @@ public final class MainActivity extends Activity {
     }
 
     private int groupName(ChannelCatalog.Group group) {
+        if (!GuideCountry.ITALY.equals(country)) return R.string.tab_channels;
         return switch (group) {
             case FREE -> R.string.group_free;
             case RAIPLAY -> R.string.group_raiplay;

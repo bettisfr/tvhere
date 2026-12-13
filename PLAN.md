@@ -1,5 +1,9 @@
 # Guida TV aperta: studio di fattibilità e piano operativo
 
+## Stato della versione 0.4.0
+
+La guida XMLTV è disponibile per 69 paesi e territori, raggruppati per continente. L’Italia resta il paese predefinito e conserva le fonti dirette RaiPlay e Mediaset e i link LIVE verificati. Ogni paese ha una cache, preferiti e filtri propri. All’avvio l’app apre la Griglia.
+
 ## Stato della versione 0.3.0
 
 Promemoria singoli e per serie, scheda con campanella, preferenze di notifica e ripristino dopo il riavvio sono implementati. Le serie includono le repliche con lo stesso titolo e canale. I promemoria singoli mantengono l’orario scelto. Resta da gestire lo spostamento di una trasmissione.

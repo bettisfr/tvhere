@@ -30,15 +30,27 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     /** The program a channel is showing: enough for a list row. */
     public record OnAir(String title, long start, long stop) {}
 
-    private static EpgDatabase instance;
+    private static final Map<String, EpgDatabase> instances = new HashMap<>();
 
-    public static synchronized EpgDatabase get(Context context) {
-        if (instance == null) instance = new EpgDatabase(context.getApplicationContext());
-        return instance;
+    public static EpgDatabase get(Context context) {
+        return get(context, GuideCountry.selected(context));
     }
 
-    private EpgDatabase(Context context) {
-        super(context, NAME, null, VERSION);
+    public static synchronized EpgDatabase get(Context context, String country) {
+        return instances.computeIfAbsent(country, code -> new EpgDatabase(context.getApplicationContext(),
+                GuideCountry.ITALY.equals(code) ? NAME : "guide-" + code + ".db"));
+    }
+
+    private EpgDatabase(Context context, String name) {
+        super(context, name, null, VERSION);
+    }
+
+    public List<Channel> channels() {
+        List<Channel> channels = new ArrayList<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT id, name, logo FROM channel ORDER BY position", null)) {
+            while (rows.moveToNext()) channels.add(new Channel(rows.getString(0), rows.getString(1), rows.getString(2)));
+        }
+        return channels;
     }
 
     @Override public void onCreate(SQLiteDatabase db) {
@@ -78,7 +90,7 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                      + " title, subtitle, description, categories, image, season, episode, year, country, rating,"
                      + " premiere, directors, actors, replay) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
             // The broadcasters' own schedules are kept: they have their own refresh.
-            db.delete("program", "channel_id NOT LIKE '%:%'", null);
+            db.delete("program", NAME.equals(getDatabaseName()) ? "channel_id NOT LIKE '%:%'" : null, null);
             db.delete("channel", null, null);
             int position = 0;
             for (Channel entry : channels) {

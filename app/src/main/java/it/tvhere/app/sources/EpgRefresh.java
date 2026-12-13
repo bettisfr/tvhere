@@ -75,7 +75,7 @@ public final class EpgRefresh {
             }
             long usable = normalized.values().stream()
                     .filter(list -> list.stream().anyMatch(p -> p.stop() > now / 1000)).count();
-            long previous = db.programCounts().keySet().stream().filter(id -> !id.contains(":")).count();
+            long previous = db.programCounts().keySet().stream().filter(id -> !"IT".equals(country) || !id.contains(":")).count();
             if (channels.isEmpty() || !validCoverage(usable, previous)) {
                 throw new java.io.IOException("Incomplete XMLTV guide: " + usable + " usable channels");
             }

@@ -35,6 +35,13 @@
             <LinearLayout style="@style/SettingsSection">
 
                 <it.tvhere.app.ui.SettingRow
+                    android:id="@+id/setting_country"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/guide_country"
+                    app:showArrow="true" />
+
+                <it.tvhere.app.ui.SettingRow
                     android:id="@+id/setting_theme"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"

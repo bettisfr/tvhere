@@ -131,16 +131,6 @@
         android:paddingBottom="6dp">
 
         <ImageButton
-            android:id="@+id/tab_now"
-            style="@style/TvDashboardTab"
-            android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_weight="1"
-            android:contentDescription="@string/tab_now"
-            android:src="@drawable/ic_tab_now"
-            android:tooltipText="@string/tab_now" />
-
-        <ImageButton
             android:id="@+id/tab_grid"
             style="@style/TvDashboardTab"
             android:layout_width="0dp"
@@ -187,5 +177,15 @@
             android:contentDescription="@string/tab_channels"
             android:src="@drawable/ic_tab_channels"
             android:tooltipText="@string/tab_channels" />
+
+        <ImageButton
+            android:id="@+id/tab_now"
+            style="@style/TvDashboardTab"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/tab_now"
+            android:src="@drawable/ic_tab_now"
+            android:tooltipText="@string/tab_now" />
     </LinearLayout>
 </LinearLayout>

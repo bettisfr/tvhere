@@ -46,7 +46,7 @@ public final class ReminderUi {
     private static void bind(Activity a, Button button, Program p, String channel) {
         Reminder match = null;
         for (Reminder r : ReminderReceiver.all(a)) {
-            if (r.channel().equals(channel) && Reminder.normalized(p.title()).equals(Reminder.normalized(r.title()))
+            if (r.country().equals(it.tvhere.app.epg.GuideCountry.selected(a)) && r.channel().equals(channel) && Reminder.normalized(p.title()).equals(Reminder.normalized(r.title()))
                     && (r.series() ? p.start() >= r.start() : r.start() == p.start())) {
                 match = r;
                 break;
@@ -55,7 +55,7 @@ public final class ReminderUi {
         Reminder old = match;
         button.setText(old == null ? R.string.remind : R.string.edit_reminder);
         button.setOnClickListener(v -> edit(a, old, new Reminder(channel, p.channelId(), p.title(),
-                p.start(), MINUTES[advance(a)], false, 0), () -> bind(a, button, p, channel)));
+                p.start(), MINUTES[advance(a)], false, 0, it.tvhere.app.epg.GuideCountry.selected(a)), () -> bind(a, button, p, channel)));
     }
 
     private static void edit(Activity a, Reminder old, Reminder selected, Runnable redraw) {
@@ -93,7 +93,7 @@ public final class ReminderUi {
                         return;
                     }
                     Reminder rule = new Reminder(base.channel(), base.guideId(), base.title(), base.start(),
-                            minutes, series.isChecked(), base.sent());
+                            minutes, series.isChecked(), base.sent(), base.country());
                     ReminderReceiver.change(a, old, rule);
                     redraw.run();
                     if (!active(a)) {

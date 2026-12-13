@@ -11,7 +11,7 @@ dependencies {
 }
 
 def buildDate = java.time.LocalDate.now().toString()
-def releaseVersion = '0.3.0'
+def releaseVersion = '0.4.0'
 
 android {
     namespace 'it.tvhere.app'
@@ -20,7 +20,7 @@ android {
         applicationId 'it.tvhere.app'
         minSdk 26
         targetSdk 35
-        versionCode 4
+        versionCode 5
         versionName releaseVersion
         resValue 'string', 'tv_version_name', versionName
         resValue 'string', 'tv_version_date', buildDate

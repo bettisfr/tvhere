@@ -45,6 +45,22 @@ public final class ChannelCatalog {
         }
     }
 
+    public static List<Entry> fromGuide(List<Channel> channels, java.util.Locale locale) {
+        java.text.Collator order = java.text.Collator.getInstance(locale);
+        List<Entry> entries = new ArrayList<>();
+        java.util.Set<String> names = new java.util.HashSet<>();
+        for (Channel channel : channels) {
+            String name = channel.name();
+            if (!names.add(name)) {
+                name += " (" + channel.id() + ")";
+                names.add(name);
+            }
+            entries.add(new Entry(name, 0, Group.FREE, List.of(channel.id()), null));
+        }
+        entries.sort((a, b) -> order.compare(a.name(), b.name()));
+        return entries;
+    }
+
     public static List<Entry> parse(String json) throws JSONException {
         List<Entry> entries = new ArrayList<>();
         JSONArray groups = new JSONObject(json).getJSONArray("groups");
