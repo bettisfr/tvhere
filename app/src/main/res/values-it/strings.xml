@@ -12,8 +12,36 @@
     <string name="retry">Riprova</string>
     <string name="country_italy">Italia</string>
 
-    <string name="now_coming_title">In onda</string>
-    <string name="now_coming_body">Cosa va in onda adesso e dopo sui tuoi canali preferiti arriva nella prossima versione.</string>
+
+    <string name="tab_grid">Griglia</string>
+    <string name="filters">Filtri</string>
+    <string name="filters_groups">Canali da mostrare</string>
+    <string name="filters_groups_hint">I gruppi nascosti spariscono da Griglia e Canali; i preferiti restano in In onda.</string>
+    <string name="filters_show_all">Mostra tutti</string>
+    <string name="filters_apply">Applica</string>
+    <string name="channels_all_hidden">Tutti i gruppi sono nascosti. Scegli quali mostrare con il filtro in alto.</string>
+    <string name="favorite_add">Aggiungi ai preferiti</string>
+    <string name="favorite_remove">Rimuovi dai preferiti</string>
+    <string name="now_next">Dopo %1$s · %2$s</string>
+    <string name="now_no_favorites">Tocca la stella accanto a un canale, in Canali o nel suo palinsesto, per vederlo qui.</string>
+    <string name="now_favorites_hint">Tocca un programma per i dettagli; tieni premuto per il palinsesto del canale. Le stelle in Canali scelgono cosa compare qui.</string>
+    <string name="day_today">Oggi</string>
+    <string name="day_tomorrow">Domani</string>
+    <string name="day_yesterday">Ieri</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="schedule_empty">La guida non ha programmi per questo giorno.</string>
+    <string name="program_season">Stagione %1$d</string>
+    <string name="program_episode">Episodio %1$d</string>
+    <string name="program_premiere">Prima visione</string>
+    <string name="program_directors">Regia di %1$s</string>
+    <string name="program_cast">Con %1$s</string>
+    <string name="program_other_airings">Altre messe in onda</string>
+    <string name="program_no_other_airings">Nessun\'altra messa in onda nella guida.</string>
+    <string name="program_calendar">Aggiungi al calendario</string>
+    <string name="program_no_calendar">Nessuna app di calendario disponibile</string>
+    <string name="program_share">Condividi</string>
 
     <string name="group_free">Digitale terrestre</string>
     <string name="group_sky">Sky</string>

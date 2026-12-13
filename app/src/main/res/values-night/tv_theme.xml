@@ -14,6 +14,7 @@
     <color name="tv_text">#f0eeff</color>
     <color name="tv_muted">#bdb8d8</color>
     <color name="tv_accent">#c4b8ff</color>
+    <color name="tv_on_accent">#221a4a</color>
     <color name="tv_selected">#3d3666</color>
     <color name="tv_subtle">#2a2647</color>
     <color name="tv_ripple">#38c4b8ff</color>

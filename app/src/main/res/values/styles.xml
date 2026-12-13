@@ -86,6 +86,62 @@
         <item name="android:paddingBottom">12dp</item>
     </style>
 
+    <!-- Panels rising from the bottom: title, section headings, choices, tags and buttons. -->
+    <style name="TvText.SheetTitle">
+        <item name="android:textSize">22sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+    </style>
+    <style name="TvText.SheetSection">
+        <item name="android:textSize">13sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/tv_muted</item>
+        <item name="android:textAllCaps">true</item>
+        <item name="android:letterSpacing">0.06</item>
+        <item name="android:paddingTop">18dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="TvText.ChoiceChip">
+        <item name="android:textSize">14sp</item>
+        <item name="android:textColor">@color/tv_choice_text</item>
+        <item name="android:background">@drawable/tv_choice_chip</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">38dp</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+    </style>
+    <style name="TvText.Tag">
+        <item name="android:textSize">12sp</item>
+        <item name="android:textColor">@color/tv_muted</item>
+        <item name="android:background">@drawable/tv_tag</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">3dp</item>
+        <item name="android:paddingBottom">3dp</item>
+    </style>
+    <style name="TvText.FilledButton">
+        <item name="android:textSize">15sp</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/tv_on_accent</item>
+        <item name="android:background">@drawable/tv_button_filled</item>
+        <item name="android:gravity">center</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:paddingStart">18dp</item>
+        <item name="android:paddingEnd">18dp</item>
+    </style>
+    <style name="TvText.OutlinedButton" parent="TvText.FilledButton">
+        <item name="android:textColor">@color/tv_accent</item>
+        <item name="android:background">@drawable/tv_button_outlined</item>
+    </style>
+
+    <!-- The start time of a program in a schedule. -->
+    <style name="TvText.Time">
+        <item name="android:textSize">@dimen/tv_text_subhead</item>
+        <item name="android:fontFamily">@font/roboto_medium</item>
+        <item name="android:textColor">@color/tv_accent</item>
+    </style>
+
     <!-- The Now and Channels tabs at the bottom. -->
     <style name="TvDashboardTab" parent="@android:style/Widget.Material.ImageButton">
         <item name="android:background">@drawable/tv_tab</item>

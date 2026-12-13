@@ -22,6 +22,17 @@
             android:layout_height="wrap_content"
             android:layout_weight="1" />
 
+        <ImageButton
+            android:id="@+id/open_filters"
+            android:layout_width="46dp"
+            android:layout_height="46dp"
+            android:background="?android:attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/filters"
+            android:padding="11dp"
+            android:scaleType="fitCenter"
+            android:src="@drawable/ic_filter"
+            android:tooltipText="@string/filters" />
+
         <TextView
             android:id="@+id/open_settings"
             style="@style/TvText.Button"
@@ -31,6 +42,37 @@
             android:minWidth="46dp"
             android:text="⋮"
             android:textSize="24sp" />
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/grid_panel"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <HorizontalScrollView
+            android:id="@+id/grid_days_scroll"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:scrollbars="none">
+
+            <LinearLayout
+                android:id="@+id/grid_days"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingStart="16dp"
+                android:paddingTop="4dp"
+                android:paddingEnd="8dp"
+                android:paddingBottom="10dp" />
+        </HorizontalScrollView>
+
+        <FrameLayout
+            android:id="@+id/grid_frame"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
     </LinearLayout>
 
     <ScrollView
@@ -69,6 +111,16 @@
             android:contentDescription="@string/tab_now"
             android:src="@drawable/ic_tab_now"
             android:tooltipText="@string/tab_now" />
+
+        <ImageButton
+            android:id="@+id/tab_grid"
+            style="@style/TvDashboardTab"
+            android:layout_width="0dp"
+            android:layout_height="48dp"
+            android:layout_weight="1"
+            android:contentDescription="@string/tab_grid"
+            android:src="@drawable/ic_tab_grid"
+            android:tooltipText="@string/tab_grid" />
 
         <ImageButton
             android:id="@+id/tab_channels"

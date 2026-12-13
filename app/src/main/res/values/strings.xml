@@ -13,8 +13,36 @@
     <string name="retry">Retry</string>
     <string name="country_italy">Italy</string>
 
-    <string name="now_coming_title">On now</string>
-    <string name="now_coming_body">What is on now and next on your favorite channels arrives in the next version.</string>
+
+    <string name="tab_grid">Grid</string>
+    <string name="filters">Filters</string>
+    <string name="filters_groups">Channels to show</string>
+    <string name="filters_groups_hint">Hidden groups leave the Grid and Channels; favorites stay in On now.</string>
+    <string name="filters_show_all">Show all</string>
+    <string name="filters_apply">Apply</string>
+    <string name="channels_all_hidden">Every group is hidden. Choose which to show with the filter at the top.</string>
+    <string name="favorite_add">Add to favorites</string>
+    <string name="favorite_remove">Remove from favorites</string>
+    <string name="now_next">Next %1$s · %2$s</string>
+    <string name="now_no_favorites">Tap the star next to a channel, in Channels or in its schedule, to see it here.</string>
+    <string name="now_favorites_hint">Tap a program for its details; touch and hold for the channel\'s schedule. Stars in Channels choose what appears here.</string>
+    <string name="day_today">Today</string>
+    <string name="day_tomorrow">Tomorrow</string>
+    <string name="day_yesterday">Yesterday</string>
+    <string name="duration_minutes">%1$d min</string>
+    <string name="duration_hours">%1$d h</string>
+    <string name="duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="schedule_empty">The guide has nothing for this day.</string>
+    <string name="program_season">Season %1$d</string>
+    <string name="program_episode">Episode %1$d</string>
+    <string name="program_premiere">Premiere</string>
+    <string name="program_directors">Directed by %1$s</string>
+    <string name="program_cast">With %1$s</string>
+    <string name="program_other_airings">Other airings</string>
+    <string name="program_no_other_airings">No other airings in the guide.</string>
+    <string name="program_calendar">Add to calendar</string>
+    <string name="program_no_calendar">No calendar app available</string>
+    <string name="program_share">Share</string>
 
     <string name="group_free">Free-to-air</string>
     <string name="group_sky">Sky</string>

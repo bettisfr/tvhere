@@ -1,0 +1,288 @@
+package it.tvhere.app.views;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.view.GestureDetector;
+import android.view.MotionEvent;
+import android.view.View;
+import android.widget.OverScroller;
+
+import java.util.List;
+
+import it.tvhere.app.R;
+import it.tvhere.app.epg.Program;
+import it.tvhere.app.epg.Titles;
+import it.tvhere.app.ui.Times;
+
+/**
+ * The classic guide grid: channels down the side, time along the top, each program a box as long as it
+ * lasts, and a line at the current time. It scrolls both ways; the channel column and the time ruler stay put.
+ */
+public final class EpgGrid extends View {
+    /** A channel's row: its number (may be empty), its name and the day's programs in time order. */
+    public record Row(String number, String name, List<Program> programs) {}
+
+    public interface Listener {
+        void onProgram(Program program);
+        void onChannel(int row);
+    }
+
+    private final float density;
+    private final float channelWidth;
+    private final float rulerHeight;
+    private final float rowHeight;
+    private final float pixelsPerSecond;
+    private final float gap;
+    private final float radius;
+    private final float pad;
+
+    private final Paint background = new Paint();
+    private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint onNow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint tick = new Paint();
+    private final TextPaint title = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final TextPaint number = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF box = new RectF();
+
+    private final OverScroller scroller;
+    private final GestureDetector gestures;
+    private final Times times;
+    private List<Row> rows = List.of();
+    private long start;
+    private long end;
+    private float scrollLeft;
+    private float scrollTop;
+    private Listener listener;
+
+    public EpgGrid(Context context) {
+        super(context);
+        density = getResources().getDisplayMetrics().density;
+        channelWidth = 96 * density;
+        rulerHeight = 30 * density;
+        rowHeight = 62 * density;
+        pixelsPerSecond = 200 * density / 3600f; // An hour is 200 dp wide.
+        gap = 2 * density;
+        radius = 8 * density;
+        pad = 8 * density;
+        times = new Times(context);
+        background.setColor(context.getColor(R.color.tv_card));
+        card.setColor(context.getColor(R.color.tv_subtle));
+        onNow.setColor(context.getColor(R.color.tv_selected));
+        line.setColor(context.getColor(R.color.tv_accent));
+        line.setStrokeWidth(2 * density);
+        tick.setColor(context.getColor(R.color.tv_card_outline));
+        tick.setStrokeWidth(density);
+        Typeface medium = getResources().getFont(R.font.roboto_medium);
+        Typeface regular = getResources().getFont(R.font.roboto);
+        title.setColor(context.getColor(R.color.tv_text));
+        title.setTextSize(14 * getResources().getDisplayMetrics().scaledDensity);
+        title.setTypeface(medium);
+        small.setColor(context.getColor(R.color.tv_muted));
+        small.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
+        small.setTypeface(regular);
+        number.setColor(context.getColor(R.color.tv_accent));
+        number.setTextSize(12 * getResources().getDisplayMetrics().scaledDensity);
+        number.setTypeface(medium);
+        setBackgroundColor(context.getColor(R.color.tv_background));
+        scroller = new OverScroller(context);
+        gestures = new GestureDetector(context, new GestureDetector.SimpleOnGestureListener() {
+            @Override public boolean onDown(MotionEvent event) {
+                scroller.forceFinished(true);
+                return true;
+            }
+
+            @Override public boolean onScroll(MotionEvent first, MotionEvent event, float dx, float dy) {
+                // Mostly sideways or mostly up and down: follow one direction, which is easier to read.
+                if (Math.abs(dx) > Math.abs(dy) * 1.5f) dy = 0;
+                else if (Math.abs(dy) > Math.abs(dx) * 1.5f) dx = 0;
+                moveTo(scrollLeft + dx, scrollTop + dy);
+                return true;
+            }
+
+            @Override public boolean onFling(MotionEvent first, MotionEvent event, float vx, float vy) {
+                if (Math.abs(vx) > Math.abs(vy) * 1.5f) vy = 0;
+                else if (Math.abs(vy) > Math.abs(vx) * 1.5f) vx = 0;
+                scroller.fling(Math.round(scrollLeft), Math.round(scrollTop), Math.round(-vx), Math.round(-vy),
+                        0, Math.round(maxLeft()), 0, Math.round(maxTop()));
+                postInvalidateOnAnimation();
+                return true;
+            }
+
+            @Override public boolean onSingleTapUp(MotionEvent event) {
+                tap(event.getX(), event.getY());
+                return true;
+            }
+        });
+    }
+
+    public void setListener(Listener value) {
+        listener = value;
+    }
+
+    /** Shows {@code newRows} from {@code from} to {@code to}, epoch seconds; keeps the scroll when it can. */
+    public void setData(List<Row> newRows, long from, long to) {
+        rows = newRows;
+        start = from;
+        end = to;
+        moveTo(scrollLeft, scrollTop);
+    }
+
+    /** Scrolls so the current time is a little after the left edge, or to the start of another day. */
+    public void scrollToNow() {
+        long now = System.currentTimeMillis() / 1000;
+        float x = now >= start && now < end ? (now - start) * pixelsPerSecond - 40 * density : 0;
+        // Evening programs: the grid opens at the current time, already showing what comes next.
+        post(() -> moveTo(x, scrollTop));
+    }
+
+    public void scrollToTop() {
+        moveTo(scrollLeft, 0);
+    }
+
+    private float maxLeft() {
+        return Math.max(0, (end - start) * pixelsPerSecond - (getWidth() - channelWidth));
+    }
+
+    private float maxTop() {
+        return Math.max(0, rows.size() * rowHeight - (getHeight() - rulerHeight));
+    }
+
+    private void moveTo(float left, float top) {
+        scrollLeft = Math.max(0, Math.min(maxLeft(), left));
+        scrollTop = Math.max(0, Math.min(maxTop(), top));
+        invalidate();
+    }
+
+    @Override public void computeScroll() {
+        if (scroller.computeScrollOffset()) {
+            moveTo(scroller.getCurrX(), scroller.getCurrY());
+            postInvalidateOnAnimation();
+        }
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent event) {
+        if (event.getActionMasked() == MotionEvent.ACTION_DOWN) getParent().requestDisallowInterceptTouchEvent(true);
+        return gestures.onTouchEvent(event) || super.onTouchEvent(event);
+    }
+
+    @Override protected void onSizeChanged(int width, int height, int oldWidth, int oldHeight) {
+        moveTo(scrollLeft, scrollTop);
+    }
+
+    private void tap(float x, float y) {
+        if (listener == null || y < rulerHeight) return;
+        int row = (int) ((y - rulerHeight + scrollTop) / rowHeight);
+        if (row < 0 || row >= rows.size()) return;
+        if (x < channelWidth) {
+            listener.onChannel(row);
+            return;
+        }
+        long moment = start + (long) ((x - channelWidth + scrollLeft) / pixelsPerSecond);
+        for (Program program : rows.get(row).programs()) {
+            if (program.start() <= moment && moment < program.stop()) {
+                listener.onProgram(program);
+                return;
+            }
+        }
+    }
+
+    @Override protected void onDraw(Canvas canvas) {
+        int width = getWidth();
+        int height = getHeight();
+        long now = System.currentTimeMillis() / 1000;
+        float textBase = rowHeight / 2f;
+
+        // Programs.
+        canvas.save();
+        canvas.clipRect(channelWidth, rulerHeight, width, height);
+        int first = Math.max(0, (int) (scrollTop / rowHeight));
+        int last = Math.min(rows.size() - 1, (int) ((scrollTop + height - rulerHeight) / rowHeight));
+        long viewStart = start + (long) (scrollLeft / pixelsPerSecond);
+        long viewEnd = start + (long) ((scrollLeft + width - channelWidth) / pixelsPerSecond);
+        for (int r = first; r <= last; r++) {
+            float top = rulerHeight + r * rowHeight - scrollTop;
+            for (Program program : rows.get(r).programs()) {
+                if (program.stop() <= viewStart || program.start() >= viewEnd) continue;
+                float left = x(program.start());
+                float right = x(program.stop());
+                box.set(left + gap, top + gap, right - gap, top + rowHeight - gap);
+                if (box.width() <= 0) continue;
+                boolean playing = program.start() <= now && now < program.stop();
+                canvas.drawRoundRect(box, radius, radius, playing ? onNow : card);
+                // Keep the text in view while the box's start is scrolled off to the left.
+                float textLeft = Math.max(box.left, channelWidth) + pad;
+                float room = box.right - pad - textLeft;
+                if (room < 12 * density) continue;
+                CharSequence name = TextUtils.ellipsize(Titles.clean(program.title()), title, room,
+                        TextUtils.TruncateAt.END);
+                canvas.drawText(name, 0, name.length(), textLeft, top + textBase - 3 * density, title);
+                String when = times.clock(program.start()) + "–" + times.clock(program.stop());
+                CharSequence clock = TextUtils.ellipsize(when, small, room, TextUtils.TruncateAt.END);
+                canvas.drawText(clock, 0, clock.length(), textLeft, top + textBase + 14 * density, small);
+                if (program.stop() <= now) {
+                    // Ended programs are dimmed.
+                    canvas.drawRoundRect(box, radius, radius, dim());
+                }
+            }
+        }
+        if (now >= start && now < end) {
+            float nowX = x(now);
+            canvas.drawLine(nowX, rulerHeight, nowX, height, line);
+        }
+        canvas.restore();
+
+        // Time ruler.
+        canvas.drawRect(channelWidth, 0, width, rulerHeight, background);
+        canvas.save();
+        canvas.clipRect(channelWidth, 0, width, rulerHeight);
+        long halfHour = 1800;
+        for (long mark = viewStart - Math.floorMod(viewStart - start, halfHour); mark <= viewEnd; mark += halfHour) {
+            float markX = x(mark);
+            canvas.drawLine(markX, rulerHeight * 0.55f, markX, rulerHeight, tick);
+            canvas.drawText(times.clock(mark), markX + 4 * density, rulerHeight * 0.62f, small);
+        }
+        if (now >= start && now < end) canvas.drawCircle(x(now), rulerHeight - 4 * density, 4 * density, line);
+        canvas.restore();
+
+        // Channel column.
+        canvas.drawRect(0, rulerHeight, channelWidth, height, background);
+        canvas.save();
+        canvas.clipRect(0, rulerHeight, channelWidth, height);
+        for (int r = first; r <= last; r++) {
+            float top = rulerHeight + r * rowHeight - scrollTop;
+            Row row = rows.get(r);
+            float room = channelWidth - 2 * pad;
+            if (!row.number().isEmpty()) canvas.drawText(row.number(), pad, top + textBase - 6 * density, number);
+            CharSequence name = TextUtils.ellipsize(row.name(), title, room, TextUtils.TruncateAt.END);
+            canvas.drawText(name, 0, name.length(), pad, top + textBase + (row.number().isEmpty() ? 5 : 12) * density,
+                    title);
+            canvas.drawLine(pad, top + rowHeight, channelWidth - pad, top + rowHeight, tick);
+        }
+        canvas.restore();
+        canvas.drawRect(0, 0, channelWidth, rulerHeight, background);
+        canvas.drawLine(0, rulerHeight, width, rulerHeight, tick);
+        canvas.drawLine(channelWidth, 0, channelWidth, height, tick);
+    }
+
+    private Paint dimPaint;
+
+    private Paint dim() {
+        if (dimPaint == null) {
+            dimPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            int color = getContext().getColor(R.color.tv_background);
+            dimPaint.setColor((color & 0x00ffffff) | 0x80000000);
+        }
+        return dimPaint;
+    }
+
+    private float x(long moment) {
+        return channelWidth + (moment - start) * pixelsPerSecond - scrollLeft;
+    }
+}

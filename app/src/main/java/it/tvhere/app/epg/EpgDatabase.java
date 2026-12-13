@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.database.sqlite.SQLiteStatement;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -135,6 +136,49 @@ public final class EpgDatabase extends SQLiteOpenHelper {
             }
         }
         return showing;
+    }
+
+    private static final String PROGRAM_COLUMNS = "channel_id, start, stop, title, subtitle, description,"
+            + " categories, image, season, episode, year, country, rating, premiere, directors, actors";
+
+    /** A channel's programs that are on at some time between {@code from} and {@code to}, in time order. */
+    public List<Program> programs(String channelId, long from, long to) {
+        return programs("channel_id = ? AND start < ? AND stop > ? ORDER BY start",
+                channelId, Long.toString(to), Long.toString(from));
+    }
+
+    /** What each of {@code channelIds} shows at {@code now}, and what comes after it. */
+    public Map<String, Schedule.NowNext> nowNext(java.util.Collection<String> channelIds, long now) {
+        Map<String, Schedule.NowNext> result = new HashMap<>();
+        for (String id : channelIds) {
+            // Twelve hours ahead are enough to find the next program even across a long night break.
+            result.put(id, Schedule.at(programs(id, now, now + 12 * 3600), now));
+        }
+        return result;
+    }
+
+    /** Other broadcasts of a title from {@code from} on, on any channel, in time order. */
+    public List<Program> airings(String title, long from) {
+        return programs("title = ? AND stop > ? ORDER BY start LIMIT 40", title, Long.toString(from));
+    }
+
+    private List<Program> programs(String where, String... args) {
+        List<Program> programs = new ArrayList<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT " + PROGRAM_COLUMNS + " FROM program WHERE "
+                + where, args)) {
+            while (rows.moveToNext()) {
+                programs.add(new Program(rows.getString(0), rows.getLong(1), rows.getLong(2), rows.getString(3),
+                        rows.getString(4), rows.getString(5), split(rows.getString(6)), rows.getString(7),
+                        rows.getInt(8), rows.getInt(9), rows.getString(10), rows.getString(11),
+                        rows.getString(12), rows.getInt(13) == 1, split(rows.getString(14)),
+                        split(rows.getString(15))));
+            }
+        }
+        return programs;
+    }
+
+    private static List<String> split(String joined) {
+        return joined == null || joined.isEmpty() ? List.of() : List.of(joined.split("\n"));
     }
 
     public String meta(String key) {
