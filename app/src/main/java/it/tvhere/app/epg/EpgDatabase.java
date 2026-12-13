@@ -157,6 +157,28 @@ public final class EpgDatabase extends SQLiteOpenHelper {
         return result;
     }
 
+    /**
+     * Pictures for a broadcast, best first: its own and those of the same broadcast under the guide's other
+     * channels (the same title, once cleaned, starting within five minutes). The guide lists some channels more
+     * than once, from sources with different pictures. Generic placeholders, the same for every program of a
+     * kind, are left out.
+     */
+    public List<String> images(Program program) {
+        List<String> images = new ArrayList<>();
+        if (program.image() != null && !Titles.isPlaceholderImage(program.image())) images.add(program.image());
+        String title = Titles.clean(program.title());
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT title, image FROM program WHERE start BETWEEN ?"
+                + " AND ? AND image IS NOT NULL", new String[]{Long.toString(program.start() - 300),
+                Long.toString(program.start() + 300)})) {
+            while (rows.moveToNext()) {
+                String image = rows.getString(1);
+                if (title.equalsIgnoreCase(Titles.clean(rows.getString(0))) && !images.contains(image)
+                        && !Titles.isPlaceholderImage(image)) images.add(image);
+            }
+        }
+        return images;
+    }
+
     /** Other broadcasts of a title from {@code from} on, on any channel, in time order. */
     public List<Program> airings(String title, long from) {
         return programs("title = ? AND stop > ? ORDER BY start LIMIT 40", title, Long.toString(from));

@@ -20,6 +20,13 @@ public class TitlesTest {
         assertEquals(null, Titles.clean(null));
     }
 
+    @Test public void spotsGenericCovers() {
+        assertTrue(Titles.isPlaceholderImage("https://guidatv.sky.it/uuid/DTT_Cover_aylSk7oKf.png"));
+        assertTrue(Titles.isPlaceholderImage("https://guidatv.sky.it/uuid/SportCalcio_Cover_JgZRMKTlp.png"));
+        assertFalse(Titles.isPlaceholderImage("https://guidatv.sky.it/uuid/c10bddff-89ad-441f-ba03-4bae33be53dc/cover?territory=IT"));
+        assertFalse(Titles.isPlaceholderImage("https://www.raiplay.it/dl/img/2026/12/12/1797071864984_coppa.jpg"));
+    }
+
     @Test public void tellsSeasonsFromYears() {
         assertTrue(Titles.isSeason(3));
         assertFalse(Titles.isSeason(0));

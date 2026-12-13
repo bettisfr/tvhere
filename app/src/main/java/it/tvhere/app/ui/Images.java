@@ -26,6 +26,39 @@ public final class Images {
     private Images() {}
 
     /** Shows the picture at {@code url} in {@code view}, scaled down to about {@code width} pixels; hides it on failure. */
+    /** Shows the first of {@code urls} that loads; hides the view when none does. */
+    public static void showFirst(ImageView view, java.util.List<String> urls, int width) {
+        if (urls.isEmpty()) {
+            view.setVisibility(View.GONE);
+            return;
+        }
+        String url = urls.get(0);
+        java.util.List<String> rest = urls.subList(1, urls.size());
+        view.setTag(url);
+        Bitmap cached = CACHE.get(url);
+        if (cached != null) {
+            view.setImageBitmap(cached);
+            return;
+        }
+        Background.IO.execute(() -> {
+            Bitmap bitmap = null;
+            try {
+                if (url.startsWith("https://")) {
+                    bitmap = decode(download(url), width);
+                    if (bitmap != null) CACHE.put(url, bitmap);
+                }
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
+                android.util.Log.w("TvHere", "Picture failed: " + error);
+            }
+            Bitmap result = bitmap;
+            view.post(() -> {
+                if (!url.equals(view.getTag())) return;
+                if (result != null) view.setImageBitmap(result);
+                else showFirst(view, rest, width);
+            });
+        });
+    }
+
     public static void show(ImageView view, String url, int width) {
         if (url == null || !url.startsWith("https://")) {
             view.setVisibility(View.GONE);
@@ -42,7 +75,7 @@ public final class Images {
             try {
                 bitmap = decode(download(url), width);
                 if (bitmap != null) CACHE.put(url, bitmap);
-            } catch (IOException | RuntimeException error) {
+            } catch (IOException | RuntimeException | OutOfMemoryError error) {
                 android.util.Log.w("TvHere", "Picture failed: " + error);
             }
             Bitmap result = bitmap;

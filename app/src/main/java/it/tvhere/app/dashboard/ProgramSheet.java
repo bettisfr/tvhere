@@ -74,7 +74,7 @@ public final class ProgramSheet {
             body.addView(tags, size);
         }
 
-        if (program.image() != null) {
+        {
             ImageView picture = new ImageView(activity);
             picture.setAdjustViewBounds(true);
             picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
@@ -84,7 +84,13 @@ public final class ProgramSheet {
                     sheet.dp(180));
             size.bottomMargin = sheet.dp(10);
             body.addView(picture, size);
-            Images.show(picture, program.image(), activity.getResources().getDisplayMetrics().widthPixels);
+            int width = activity.getResources().getDisplayMetrics().widthPixels;
+            EpgDatabase db = EpgDatabase.get(activity);
+            Background.IO.execute(() -> {
+                // The guide's picture first, then the same broadcast's pictures from its other listings.
+                List<String> candidates = db.images(program);
+                picture.post(() -> Images.showFirst(picture, candidates, width));
+            });
         }
         if (program.description() != null) line(body, program.description(), R.style.TvText_Subhead, 8);
         if (!program.directors().isEmpty()) {

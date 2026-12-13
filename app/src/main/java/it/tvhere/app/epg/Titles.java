@@ -18,6 +18,13 @@ public final class Titles {
         return cleaned.isEmpty() ? title.trim() : cleaned;
     }
 
+    /** Sky's generic covers, such as ".../uuid/DTT_Cover_aylSk7oKf.png", which show nothing of the program. */
+    private static final Pattern PLACEHOLDER = Pattern.compile("/uuid/[A-Za-z]+_Cover_[A-Za-z0-9]+\\.png$");
+
+    public static boolean isPlaceholderImage(String url) {
+        return url != null && PLACEHOLDER.matcher(url).find();
+    }
+
     /** A real season number: guides also put the year there, as season 2026. */
     public static boolean isSeason(int season) {
         return season > 0 && season < 1900;
