@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="TvHereTheme" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/tv_background</item>
+        <item name="android:colorAccent">@color/tv_accent</item>
+        <!-- Every view uses the bundled Roboto unless its style picks a weight. -->
+        <item name="android:fontFamily">@font/roboto</item>
+        <!-- Keep the system bars opaque on Android 15; the layouts do not apply window insets. -->
+        <item name="android:windowOptOutEdgeToEdgeEnforcement" tools:targetApi="35">true</item>
+    </style>
+    <color name="tv_background">#15132a</color>
+    <color name="tv_card">#211e3a</color>
+    <color name="tv_card_outline">#00000000</color>
+    <color name="tv_text">#f0eeff</color>
+    <color name="tv_muted">#bdb8d8</color>
+    <color name="tv_accent">#c4b8ff</color>
+    <color name="tv_selected">#3d3666</color>
+    <color name="tv_subtle">#2a2647</color>
+    <color name="tv_ripple">#38c4b8ff</color>
+</resources>

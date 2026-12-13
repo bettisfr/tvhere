@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_language_tag">it-IT</string>
+    <string name="app_version">Versione %1$s · %2$s</string>
+    <string name="app_author">Sviluppata da %1$s</string>
+    <string name="app_github">Apri il repository su GitHub</string>
+    <string name="app_feedback">Segnala un bug o proponi un miglioramento</string>
+    <string name="no_browser">Nessun browser disponibile</string>
+
+    <string name="tab_now">In onda</string>
+    <string name="tab_channels">Canali</string>
+    <string name="retry">Riprova</string>
+    <string name="country_italy">Italia</string>
+
+    <string name="now_coming_title">In onda</string>
+    <string name="now_coming_body">Cosa va in onda adesso e dopo sui tuoi canali preferiti arriva nella prossima versione.</string>
+    <string name="channels_coming_title">Canali</string>
+    <string name="channels_coming_body">Il palinsesto di ogni canale, giorno per giorno, arriva nella prossima versione.</string>
+
+    <string name="guide_title">Guida TV</string>
+    <string name="guide_loading">Scaricamento della guida TV…</string>
+    <string name="guide_failed">Impossibile scaricare la guida TV.</string>
+    <string name="guide_summary">%1$s canali e %2$s programmi, dal %3$s al %4$s.</string>
+
+    <string name="settings">Impostazioni</string>
+    <string name="settings_back">Indietro</string>
+    <string name="settings_display">Visualizzazione</string>
+    <string name="settings_about">Informazioni</string>
+    <string name="appearance_theme">Tema</string>
+    <string name="theme_system">Sistema</string>
+    <string name="theme_light">Chiaro</string>
+    <string name="theme_dark">Scuro</string>
+    <string name="app_language">Lingua</string>
+    <string name="credits">Crediti</string>
+    <string name="guide_credit">Guida TV: epgshare01</string>
+    <string name="font_credit">Carattere Roboto</string>
+
+    <string name="update_channel">Aggiornamenti app</string>
+    <string name="update_check">Controlla aggiornamenti</string>
+    <string name="update_checking">Controllo le release su GitHub…</string>
+    <string name="update_up_to_date">TvHere è aggiornata.</string>
+    <string name="update_check_failed">Impossibile controllare gli aggiornamenti.</string>
+    <string name="update_available">Aggiornamento disponibile</string>
+    <string name="update_version">TvHere %1$s è disponibile.</string>
+    <string name="update_download">Scarica APK</string>
+</resources>

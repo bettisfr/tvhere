@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<tv generator-info-name="none" generator-info-url="none">
+  <channel id="Sky.Uno.it">
+    <display-name lang="it">Sky Uno</display-name>
+    <icon src="https://guidatv.sky.it/logo/477skyuno_Light_Fit.png?checksum=cd37fd56-01f7-443e-a62d-ff99bf4c1b1c?tr=n-logo_80" />
+    <icon src="https://guidatv.sky.it/logo/477skyuno_Light_Fit.png?checksum=cd37fd56-01f7-443e-a62d-ff99bf4c1b1c?tr=n-logo_80" />
+    <url>http://www.guidatv.sky.it</url>
+  </channel>
+  <channel id="Sky.Uno.+..it">
+    <display-name lang="it">Sky Uno + </display-name>
+    <url>http://www.superguidatv.it</url>
+  </channel>
+  <channel id="Sky.Atlantic.it">
+    <display-name lang="it">Sky Atlantic</display-name>
+  </channel>
+  <programme start="20261212080000 +0000" stop="20261212092500 +0000" channel="Sky.Uno.it">
+    <title lang="it">MasterChef Italia</title>
+    <desc lang="it">Torna MasterChef Italia con la sedicesima stagione: nuovi aspiranti chef sono pronti a mettersi alla prova per conquistare il sogno della cucina.</desc>
+    <credits>
+      <director>Umberto Spinazzola</director>
+    </credits>
+    <date>2026</date>
+    <category lang="it">Intrattenimento</category>
+    <category lang="it">Show</category>
+    <icon src="https://guidatv.sky.it/uuid/b5193f10-6e86-40dc-8ba5-0c64eaca5f80/COVER_TITLE_TALL?territory=IT&amp;version=74be2919-e55d-303a-97fc-3e91e3fed14f&amp;w=600&amp;h=800" />
+    <country lang="it">ITA</country>
+    <episode-num system="onscreen">S16 E1</episode-num>
+  </programme>
+  <programme start="20261212053000 +0100" stop="20261212061500 +0100" channel="Sky.Uno.+..it">
+    <title lang="it">Pete Wicks: Per amore dei cani</title>
+    <category lang="it">Documentario</category>
+    <episode-num system="onscreen">S1 E1</episode-num>
+  </programme>
+  <programme start="20261212050500 +0000" stop="20261212060000 +0000" channel="Sky.Atlantic.it">
+    <title lang="it">The Last of Us</title>
+    <sub-title lang="it">Convergenza</sub-title>
+    <desc lang="it">Nel mezzo della battaglia tra le fazioni in guerra di Seattle, la ricerca di Ellie la porta verso uno scontro devastante.</desc>
+    <credits>
+      <director>Nina Lopez-Corrado</director>
+      <actor>Pedro Pascal</actor>
+      <actor>Bella Ramsey</actor>
+      <actor>Kaitlyn Dever</actor>
+    </credits>
+    <date>2025</date>
+    <category lang="it">Intrattenimento</category>
+    <category lang="it">Fiction</category>
+    <country lang="it">USA</country>
+    <episode-num system="onscreen">S2 E7</episode-num>
+    <rating>
+      <value>14</value>
+    </rating>
+  </programme>
+  <programme start="20261212060000 +0000" stop="20261212063000 +0000" channel="Sky.Atlantic.it">
+    <title lang="it">TG24 mezz'ora</title>
+    <desc lang="it">Telegiornale in diretta.</desc>
+    <premiere />
+  </programme>
+  <programme start="20261212063000" channel="Sky.Atlantic.it">
+    <title lang="ru">Buon Weekend</title>
+    <episode-num system="xmltv_ns">4 . 11 . 0/1</episode-num>
+  </programme>
+  <programme start="garbage" stop="20261212070000 +0000" channel="Sky.Atlantic.it">
+    <title lang="it">Senza orario</title>
+  </programme>
+</tv>
