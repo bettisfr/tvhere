@@ -208,10 +208,17 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     /** What each of {@code channelIds} shows at {@code now}, and what comes after it. */
     public Map<String, Schedule.NowNext> nowNext(java.util.Collection<String> channelIds, long now) {
         Map<String, Schedule.NowNext> result = new HashMap<>();
-        for (String id : channelIds) {
-            // Twelve hours ahead are enough to find the next program even across a long night break.
-            result.put(id, Schedule.at(programs(id, now, now + 12 * 3600), now));
+        if (channelIds.isEmpty()) return result;
+        Map<String, List<Program>> listings = new HashMap<>();
+        // Bind the time window once and group the rows for the channels the caller wants.
+        java.util.Set<String> wanted = new java.util.HashSet<>(channelIds);
+        for (Program item : programs("start < ? AND stop > ? ORDER BY start",
+                Long.toString(now + 12 * 3600), Long.toString(now))) {
+            if (wanted.contains(item.channelId())) {
+                listings.computeIfAbsent(item.channelId(), id -> new ArrayList<>()).add(item);
+            }
         }
+        for (String id : wanted) result.put(id, Schedule.at(listings.getOrDefault(id, List.of()), now));
         return result;
     }
 

@@ -109,4 +109,13 @@ public class XmltvParserTest {
         assertTrue(EpgRefresh.validCoverage(50, 100));
         assertTrue(EpgRefresh.validCoverage(80, 0));
     }
+
+    @Test public void reducedCoverageRequiresTheSameChannelsOnALaterFetch() {
+        long first = 60_000L;
+        long confirmation = first + 30 * 60_000L;
+        assertFalse(EpgRefresh.confirmedCoverage(null, "same", confirmation));
+        assertFalse(EpgRefresh.confirmedCoverage(first + ":different", "same", confirmation));
+        assertFalse(EpgRefresh.confirmedCoverage(first + ":same", "same", confirmation - 1));
+        assertTrue(EpgRefresh.confirmedCoverage(first + ":same", "same", confirmation));
+    }
 }

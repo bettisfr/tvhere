@@ -11,6 +11,8 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.zip.GZIPInputStream;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -30,6 +32,8 @@ import it.tvhere.app.net.HttpText.Validators;
 public final class EpgRefresh {
     public static final String SOURCE = "https://epgshare01.online/epgshare01/";
     private static final long CHECK_INTERVAL_MS = TimeUnit.HOURS.toMillis(6);
+    private static final long COVERAGE_CONFIRMATION_MS = TimeUnit.MINUTES.toMillis(30);
+    private static final String PENDING_COVERAGE = "pending_coverage";
     private static final int TIMEOUT_MS = 30_000;
     private static final String USER_AGENT = "TvHere (Android)";
 
@@ -37,6 +41,12 @@ public final class EpgRefresh {
 
     static boolean validCoverage(long usable, long previous) {
         return usable > 0 && usable * 2 >= previous;
+    }
+
+    static boolean confirmedCoverage(String previous, String candidate, long now) {
+        if (previous == null || !previous.endsWith(":" + candidate)) return false;
+        long firstSeen = Long.parseLong(previous.substring(0, previous.indexOf(':')));
+        return now >= firstSeen && now - firstSeen >= COVERAGE_CONFIRMATION_MS;
     }
 
     /** The guide of a country, such as IT. */
@@ -73,11 +83,28 @@ public final class EpgRefresh {
             for (Map.Entry<String, List<Program>> entry : schedules.entrySet()) {
                 normalized.put(entry.getKey(), Schedule.normalize(entry.getValue()));
             }
-            long usable = normalized.values().stream()
-                    .filter(list -> list.stream().anyMatch(p -> p.stop() > now / 1000)).count();
-            long previous = db.programCounts().keySet().stream().filter(id -> !"IT".equals(country) || !id.contains(":")).count();
-            if (channels.isEmpty() || !validCoverage(usable, previous)) {
-                throw new java.io.IOException("Incomplete XMLTV guide: " + usable + " usable channels");
+            Set<String> usable = new TreeSet<>();
+            for (Channel channel : channels) {
+                List<Program> listings = normalized.get(channel.id());
+                if (listings != null && listings.stream().anyMatch(p -> p.stop() > now / 1000)) {
+                    usable.add(channel.id());
+                }
+            }
+            if (usable.isEmpty()) throw new java.io.IOException("XMLTV guide has no upcoming listings");
+            long previous = db.programCounts().keySet().stream()
+                    .filter(id -> !"IT".equals(country) || !id.contains(":")).count();
+            if (!validCoverage(usable.size(), previous)) {
+                // Check the same set of channels on a later fetch before replacing a larger cached guide.
+                byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                        .digest(String.join("\n", usable).getBytes(StandardCharsets.UTF_8));
+                String candidate = android.util.Base64.encodeToString(digest, android.util.Base64.NO_WRAP);
+                String pending = db.meta(PENDING_COVERAGE);
+                if (!confirmedCoverage(pending, candidate, now)) {
+                    if (pending == null || !pending.endsWith(":" + candidate)) {
+                        db.setMeta(PENDING_COVERAGE, now + ":" + candidate);
+                    }
+                    throw new java.io.IOException("Awaiting confirmation of reduced XMLTV guide: " + usable.size());
+                }
             }
             db.replace(channels, normalized, now / 1000);
             return validators;
@@ -89,6 +116,7 @@ public final class EpgRefresh {
             android.util.Log.i("TvHere", "Guide import took "
                     + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + " ms");
         }
+        db.setMeta(PENDING_COVERAGE, null);
         db.setMeta("checked_at", Long.toString(now));
         return db.summary();
     }

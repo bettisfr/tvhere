@@ -67,6 +67,9 @@ public final class MainActivity extends Activity {
     private EpgGrid grid;
     private final List<TextView> gridDayChips = new ArrayList<>();
     private LocalDate gridDay;
+    private LocalDate displayedGridDay;
+    private List<ChannelCatalog.Listed> displayedGridChannels = List.of();
+    private final Map<ChannelCatalog.Listed, View> channelRows = new HashMap<>();
     private int gridGeneration;
     private View[] tabViews;
     private Tab tab = Tab.GRID;
@@ -299,14 +302,19 @@ public final class MainActivity extends Activity {
 
     /** Reads what is on again, for the progress bars and when a program ends. */
     private void refreshNow() {
-        if (channels.isEmpty() || !scroll.isShown() || dragging) return;
+        if (channels.isEmpty() || (tab != Tab.NOW && tab != Tab.CHANNELS) || dragging) return;
         List<ChannelCatalog.Listed> listed = channels;
         EpgDatabase db = EpgDatabase.get(this, country);
         Background.IO.execute(() -> {
             Map<String, Schedule.NowNext> showing = nowNextOf(db, listed);
             runOnUiThread(() -> {
-                if (isDestroyed()) return;
+                if (isDestroyed() || listed != channels || dragging) return;
                 nowNext = showing;
+                if (tab == Tab.CHANNELS) {
+                    channelRows.forEach(this::bindChannelNow);
+                    return;
+                }
+                if (tab != Tab.NOW) return;
                 int scrolled = scroll.getScrollY();
                 render();
                 scroll.post(() -> scroll.scrollTo(0, scrolled));
@@ -325,6 +333,16 @@ public final class MainActivity extends Activity {
         for (Tab each : Tab.values()) tabViews[each.ordinal()].setSelected(tab == each);
         boolean onGrid = tab == Tab.GRID;
         gridPanel.setVisibility(onGrid ? View.VISIBLE : View.GONE);
+        View gridStatus = findViewById(R.id.grid_status);
+        boolean showStatus = onGrid && guide == null;
+        gridStatus.setVisibility(showStatus ? View.VISIBLE : View.GONE);
+        findViewById(R.id.grid_frame).setVisibility(showStatus ? View.GONE : View.VISIBLE);
+        findViewById(R.id.grid_days_scroll).setVisibility(showStatus ? View.GONE : View.VISIBLE);
+        if (showStatus) {
+            ((TextView) findViewById(R.id.grid_status_message)).setText(guideText());
+            findViewById(R.id.grid_retry).setVisibility(guideFailed && !guideLoading ? View.VISIBLE : View.GONE);
+        }
+        channelRows.clear();
         boolean browsing = tab == Tab.PRIME || tab == Tab.SEARCH;
         scroll.setVisibility(onGrid || browsing ? View.GONE : View.VISIBLE);
         discover.display(browsing, tab == Tab.SEARCH, visibleChannels(),
@@ -596,15 +614,8 @@ public final class MainActivity extends Activity {
             int number = channel.entry().number();
             ((TextView) row.findViewById(R.id.channel_number)).setText(number > 0 ? Integer.toString(number) : "");
             ((TextView) row.findViewById(R.id.channel_name)).setText(channel.entry().name());
-            Schedule.NowNext showing = channel.guideId() == null ? null : nowNext.get(channel.guideId());
-            String now;
-            if (channel.guideId() == null) now = getString(R.string.channel_no_guide);
-            else if (showing == null || showing.now() == null) now = getString(R.string.channel_off_air);
-            else now = getString(R.string.channel_on_air, times.clock(showing.now().start()),
-                    Titles.clean(showing.now().title()));
-            ((TextView) row.findViewById(R.id.channel_now)).setText(now);
-            it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.channel_live), this, channel.entry().name(),
-                    liveNow(channel));
+            channelRows.put(channel, row);
+            bindChannelNow(channel, row);
             TextView star = row.findViewById(R.id.channel_star);
             setStar(star, favorites.contains(channel.entry().name()));
             star.setOnClickListener(view ->
@@ -613,6 +624,18 @@ public final class MainActivity extends Activity {
             card.addView(row);
         }
         if (group == null) addCard(getString(R.string.tab_channels), getString(R.string.channels_all_hidden), null);
+    }
+
+    private void bindChannelNow(ChannelCatalog.Listed channel, View row) {
+        Schedule.NowNext showing = channel.guideId() == null ? null : nowNext.get(channel.guideId());
+        String now;
+        if (channel.guideId() == null) now = getString(R.string.channel_no_guide);
+        else if (showing == null || showing.now() == null) now = getString(R.string.channel_off_air);
+        else now = getString(R.string.channel_on_air, times.clock(showing.now().start()),
+                Titles.clean(showing.now().title()));
+        ((TextView) row.findViewById(R.id.channel_now)).setText(now);
+        it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.channel_live), this, channel.entry().name(),
+                liveNow(channel));
     }
 
     private void setStar(TextView star, boolean favorite) {
@@ -661,6 +684,7 @@ public final class MainActivity extends Activity {
     // Grid
 
     private void setUpGrid() {
+        findViewById(R.id.grid_retry).setOnClickListener(v -> loadGuide(true));
         grid = new EpgGrid(this);
         ((FrameLayout) findViewById(R.id.grid_frame)).addView(grid, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -670,12 +694,12 @@ public final class MainActivity extends Activity {
             }
 
             @Override public void onChannel(int row) {
-                List<ChannelCatalog.Listed> shown = gridChannels();
+                List<ChannelCatalog.Listed> shown = displayedGridChannels;
                 if (row < shown.size()) openChannel(shown.get(row));
             }
 
             @Override public void onLive(int row) {
-                List<ChannelCatalog.Listed> shown = gridChannels();
+                List<ChannelCatalog.Listed> shown = displayedGridChannels;
                 if (row < shown.size()) it.tvhere.app.dashboard.LiveLinks.open(MainActivity.this,
                         liveNow(shown.get(row)));
             }
@@ -732,6 +756,7 @@ public final class MainActivity extends Activity {
 
     /** Lays out the chosen day; today opens at the current time, another day at its start. */
     private void loadGrid() {
+        if (guide == null) return;
         List<ChannelCatalog.Listed> shown = gridChannels();
         LocalDate day = gridDay;
         long from = day.atStartOfDay(times.zone()).toEpochSecond();
@@ -747,8 +772,11 @@ public final class MainActivity extends Activity {
             }
             runOnUiThread(() -> {
                 if (isDestroyed() || request != gridGeneration) return;
+                boolean newDay = !day.equals(displayedGridDay);
+                displayedGridDay = day;
+                displayedGridChannels = shown;
                 grid.setData(rows, from, to);
-                grid.scrollToNow();
+                if (newDay) grid.scrollToNow();
             });
         });
     }
