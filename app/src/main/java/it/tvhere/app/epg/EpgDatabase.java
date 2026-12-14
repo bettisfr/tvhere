@@ -259,6 +259,23 @@ public final class EpgDatabase extends SQLiteOpenHelper {
         return programs("title = ? AND stop > ? ORDER BY start LIMIT 40", title, Long.toString(from));
     }
 
+    /** The commonest genres of what is still to air on the given channels, most frequent first. */
+    public List<String> topGenres(long now, java.util.Set<String> channels, int limit) {
+        if (channels.isEmpty()) return List.of();
+        List<String> args = new ArrayList<>();
+        args.add(Long.toString(now));
+        args.addAll(channels);
+        String ids = String.join(",", java.util.Collections.nCopies(channels.size(), "?"));
+        Map<String, Integer> counts = new java.util.HashMap<>();
+        try (Cursor rows = getReadableDatabase().rawQuery("SELECT categories FROM program WHERE stop > ? AND channel_id IN ("
+                + ids + ") AND categories IS NOT NULL AND categories != ''", args.toArray(new String[0]))) {
+            while (rows.moveToNext()) {
+                for (String genre : split(rows.getString(0))) counts.merge(genre.trim(), 1, Integer::sum);
+            }
+        }
+        return Genres.top(counts, limit);
+    }
+
     /** Bound every user value separately so that percent and underscore are ordinary text. */
     public List<Program> search(String query, long now, Map<String, String> channels) {
         if (channels.isEmpty() || query.isEmpty()) return List.of();

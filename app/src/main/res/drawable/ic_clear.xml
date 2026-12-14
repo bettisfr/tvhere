@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A cross in a filled circle: clears the search. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="20dp" android:height="20dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="@color/tv_card_outline" android:pathData="M12,2a10,10 0,1 1,0 20a10,10 0,1 1,0 -20z" />
+    <path android:strokeColor="@color/tv_muted" android:strokeWidth="1.8" android:strokeLineCap="round"
+        android:pathData="M8.5,8.5L15.5,15.5M15.5,8.5L8.5,15.5" />
+</vector>

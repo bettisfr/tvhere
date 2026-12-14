@@ -146,4 +146,9 @@
     <string name="continent_asia">Asia</string>
     <string name="continent_oceania">Oceania</string>
     <string name="start_tab">Start screen</string>
+    <string name="search_genres">Genres</string>
+    <string name="search_clear">Clear search</string>
+    <string name="search_results_count">%1$d titles</string>
+    <string name="search_results_one">1 title</string>
+    <string name="search_more_airings">+%1$d times</string>
 </resources>

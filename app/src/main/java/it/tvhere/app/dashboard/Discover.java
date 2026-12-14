@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.text.Editable;
 import android.text.TextWatcher;
-import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.*;
@@ -26,6 +25,9 @@ public final class Discover {
     private final Times times;
     private final LinearLayout panel;
     private final EditText query;
+    private final View clear;
+    private final View start;
+    private final ViewGroup genres;
     private final TextView message;
     private final ListView list;
     private final Runnable reload = this::load;
@@ -37,22 +39,45 @@ public final class Discover {
         this.details = details;
         times = new Times(activity);
         panel = activity.findViewById(R.id.discover);
-        query = new EditText(activity);
-        query.setHint(R.string.search_hint);
-        query.setSingleLine();
-        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
+        activity.getLayoutInflater().inflate(R.layout.discover, panel, true);
+        query = panel.findViewById(R.id.search_query);
+        clear = panel.findViewById(R.id.search_clear);
+        start = panel.findViewById(R.id.search_start);
+        genres = panel.findViewById(R.id.search_genres);
+        message = panel.findViewById(R.id.search_message);
+        list = panel.findViewById(R.id.search_results);
         query.addTextChangedListener(new TextWatcher() {
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {}
             public void onTextChanged(CharSequence s, int start, int before, int count) {}
             public void afterTextChanged(Editable s) {
+                clear.setVisibility(s.length() == 0 ? View.GONE : View.VISIBLE);
                 generation++;
                 panel.removeCallbacks(reload);
                 panel.postDelayed(reload, 300);
             }
         });
-        panel.addView(query);
-        panel.addView(message = new TextView(activity));
-        panel.addView(list = new ListView(activity), new LinearLayout.LayoutParams(-1, 0, 1));
+        query.setOnEditorActionListener((view, action, event) -> {
+            hideKeyboard();
+            return true;
+        });
+        clear.setOnClickListener(view -> {
+            query.setText("");
+            query.requestFocus();
+            activity.getSystemService(android.view.inputmethod.InputMethodManager.class)
+                    .showSoftInput(query, 0);
+        });
+        list.setOnScrollListener(new AbsListView.OnScrollListener() {
+            public void onScrollStateChanged(AbsListView view, int state) {
+                if (state == SCROLL_STATE_TOUCH_SCROLL) hideKeyboard();
+            }
+            public void onScroll(AbsListView view, int first, int visible, int total) {}
+        });
+    }
+
+    private void hideKeyboard() {
+        activity.getSystemService(android.view.inputmethod.InputMethodManager.class)
+                .hideSoftInputFromWindow(query.getWindowToken(), 0);
+        query.clearFocus();
     }
 
     public void save(android.os.Bundle state) {
@@ -66,17 +91,40 @@ public final class Discover {
     public void display(boolean visible, List<ChannelCatalog.Listed> entries) {
         generation++;
         panel.removeCallbacks(reload);
-        if (!visible && panel.getVisibility() == View.VISIBLE) {
-            activity.getSystemService(android.view.inputmethod.InputMethodManager.class)
-                    .hideSoftInputFromWindow(query.getWindowToken(), 0);
-        }
+        if (!visible && panel.getVisibility() == View.VISIBLE) hideKeyboard();
         panel.setVisibility(visible ? View.VISIBLE : View.GONE);
         if (!visible) return;
         channels = new LinkedHashMap<>();
         for (ChannelCatalog.Listed entry : entries) {
             if (entry.guideId() != null) channels.put(entry.guideId(), entry.entry().name());
         }
+        loadGenres();
         load();
+    }
+
+    /** Fills the suggested genres, the commonest in what is still to air on the visible channels. */
+    private void loadGenres() {
+        java.util.Set<String> ids = new LinkedHashSet<>(channels.keySet());
+        Background.IO.execute(() -> {
+            List<String> top = EpgDatabase.get(activity).topGenres(System.currentTimeMillis() / 1000, ids, 10);
+            activity.runOnUiThread(() -> {
+                if (activity.isDestroyed()) return;
+                genres.removeAllViews();
+                for (String genre : top) {
+                    TextView chip = new TextView(activity, null, 0, R.style.TvText_ChoiceChip);
+                    chip.setText(genre);
+                    chip.setOnClickListener(view -> {
+                        query.setText(genre);
+                        query.setSelection(genre.length());
+                        hideKeyboard();
+                    });
+                    genres.addView(chip, new ViewGroup.LayoutParams(-2, -2));
+                }
+                int shown = top.isEmpty() ? View.GONE : View.VISIBLE;
+                panel.findViewById(R.id.search_genres_title).setVisibility(shown);
+                genres.setVisibility(shown);
+            });
+        });
     }
 
     private void load() {
@@ -84,11 +132,9 @@ public final class Discover {
         int request = ++generation;
         String term = query.getText().toString().trim();
         list.setAdapter(null);
-        message.setVisibility(View.VISIBLE);
-        if (term.isEmpty()) {
-            message.setText(R.string.search_help);
-            return;
-        }
+        start.setVisibility(term.isEmpty() ? View.VISIBLE : View.GONE);
+        message.setVisibility(term.isEmpty() ? View.GONE : View.VISIBLE);
+        if (term.isEmpty()) return;
         message.setText(R.string.searching);
         Map<String, String> names = new LinkedHashMap<>(channels);
         Background.IO.execute(() -> {
@@ -100,8 +146,9 @@ public final class Discover {
             List<List<Program>> results = new ArrayList<>(groups.values());
             activity.runOnUiThread(() -> {
                 if (activity.isDestroyed() || request != generation) return;
-                message.setText(R.string.discover_empty);
-                message.setVisibility(results.isEmpty() ? View.VISIBLE : View.GONE);
+                message.setText(results.isEmpty() ? activity.getString(R.string.discover_empty)
+                        : results.size() == 1 ? activity.getString(R.string.search_results_one)
+                        : activity.getString(R.string.search_results_count, results.size()));
                 Listings adapter = new Listings(results, names);
                 list.setAdapter(adapter);
                 list.setOnItemClickListener((parent, view, index, id) -> open(adapter.getItem(index), names));
@@ -146,30 +193,23 @@ public final class Discover {
         public long getItemId(int i) { return i; }
 
         public View getView(int i, View recycled, ViewGroup parent) {
-            LinearLayout row = (LinearLayout) recycled;
-            if (row == null) {
-                row = new LinearLayout(activity);
-                row.setGravity(Gravity.CENTER_VERTICAL);
-                row.setPadding(0, dp(12), 0, dp(12));
-                ImageView picture = new ImageView(activity);
-                picture.setScaleType(ImageView.ScaleType.CENTER_CROP);
-                LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(dp(88), dp(56));
-                size.setMarginEnd(dp(12));
-                row.addView(picture, size);
-                LinearLayout text = new LinearLayout(activity);
-                text.setOrientation(LinearLayout.VERTICAL);
-                text.addView(new TextView(activity, null, 0, R.style.TvText_Subhead));
-                text.addView(new TextView(activity, null, 0, R.style.TvText_Body_Muted));
-                row.addView(text, new LinearLayout.LayoutParams(0, -2, 1));
-            }
+            View row = recycled != null ? recycled
+                    : activity.getLayoutInflater().inflate(R.layout.discover_row, parent, false);
             List<Program> group = getItem(i);
             Program p = group.get(0);
-            ImageView image = (ImageView) row.getChildAt(0);
-            Images.thumbnail(image, p, dp(120));
-            LinearLayout text = (LinearLayout) row.getChildAt(1);
-            String title = p.title() + (group.size() > 1 ? " (" + group.size() + ")" : "");
-            ((TextView) text.getChildAt(0)).setText(title);
-            ((TextView) text.getChildAt(1)).setText(when(p, names));
+            ImageView picture = row.findViewById(R.id.result_picture);
+            picture.setClipToOutline(true);
+            Images.thumbnail(picture, p, dp(120));
+            ((TextView) row.findViewById(R.id.result_title)).setText(p.title());
+            ((TextView) row.findViewById(R.id.result_when)).setText(when(p, names));
+            long now = System.currentTimeMillis() / 1000;
+            row.findViewById(R.id.result_live).setVisibility(p.start() <= now && now < p.stop() ? View.VISIBLE : View.GONE);
+            TextView genre = row.findViewById(R.id.result_genre);
+            genre.setText(p.categories().isEmpty() ? "" : p.categories().get(0));
+            genre.setVisibility(p.categories().isEmpty() ? View.GONE : View.VISIBLE);
+            TextView more = row.findViewById(R.id.result_more);
+            more.setText(activity.getString(R.string.search_more_airings, group.size() - 1));
+            more.setVisibility(group.size() > 1 ? View.VISIBLE : View.GONE);
             return row;
         }
     }
