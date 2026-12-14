@@ -151,6 +151,8 @@ public final class MainActivity extends Activity {
             int saved = state.getInt("tab", Tab.GRID.ordinal());
             tab = saved >= 0 && saved < Tab.values().length ? Tab.values()[saved] : Tab.GRID;
             discover.restore(state);
+        } else {
+            tab = Tab.valueOf(StartScreen.tab(this));
         }
         loadGuide(false);
         if (getResources().getBoolean(R.bool.check_for_release_updates)) GitHubUpdates.checkAutomatically(this);

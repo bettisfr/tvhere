@@ -61,6 +61,13 @@
                     android:layout_height="wrap_content"
                     app:rowTitle="@string/grid_scale"
                     app:showArrow="true" />
+
+                <it.tvhere.app.ui.SettingRow
+                    android:id="@+id/setting_start_tab"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    app:rowTitle="@string/start_tab"
+                    app:showArrow="true" />
             </LinearLayout>
 
             <TextView

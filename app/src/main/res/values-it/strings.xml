@@ -142,4 +142,5 @@
     <string name="continent_south_america">America del Sud</string>
     <string name="continent_asia">Asia</string>
     <string name="continent_oceania">Oceania</string>
+    <string name="start_tab">Schermata iniziale</string>
 </resources>

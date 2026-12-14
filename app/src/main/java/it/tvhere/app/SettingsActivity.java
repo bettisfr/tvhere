@@ -127,6 +127,12 @@ public final class SettingsActivity extends Activity {
             it.tvhere.app.views.EpgGrid.saveScaleChoice(this, index);
             showOverview();
         });
+        // In the order of StartScreen.TABS.
+        choice(screen, R.id.setting_start_tab, new String[]{getString(R.string.tab_grid), getString(R.string.tab_channels),
+                getString(R.string.tab_now)}, () -> StartScreen.preference(this), index -> {
+            StartScreen.savePreference(this, index);
+            showOverview();
+        });
         String[] statuses = {getString(R.string.alert_off), getString(R.string.alert_on)};
         String summary = !ReminderUi.active(this) ? statuses[0] :
                 ReminderReceiver.enabled(this) ? statuses[1] : getString(R.string.alert_blocked);
