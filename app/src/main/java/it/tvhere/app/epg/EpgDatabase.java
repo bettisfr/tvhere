@@ -298,6 +298,25 @@ public final class EpgDatabase extends SQLiteOpenHelper {
         return programs(where.toString(), args.toArray(new String[0]));
     }
 
+    /** Tries adjacent letters swapped by mistake when an exact search found nothing. */
+    public List<Program> searchTransposedTitle(String query, long now, Map<String, String> channels) {
+        if (channels.isEmpty() || query.length() < 4 || query.length() > 64) return List.of();
+        String ids = String.join(",", java.util.Collections.nCopies(channels.size(), "?"));
+        List<String> args = new ArrayList<>();
+        args.add(Long.toString(now));
+        args.addAll(channels.keySet());
+        List<String> matches = new ArrayList<>();
+        for (int i = 0; i + 1 < query.length(); i++) {
+            char first = query.charAt(i), second = query.charAt(i + 1);
+            if (first == second || !Character.isLetter(first) || !Character.isLetter(second)) continue;
+            matches.add("instr(lower(title), lower(?)) > 0");
+            args.add(query.substring(0, i) + second + first + query.substring(i + 2));
+        }
+        if (matches.isEmpty()) return List.of();
+        return programs("stop > ? AND channel_id IN (" + ids + ") AND ("
+                + String.join(" OR ", matches) + ") ORDER BY start, channel_id", args.toArray(new String[0]));
+    }
+
     private List<Program> programs(String where, String... args) {
         List<Program> programs = new ArrayList<>();
         try (Cursor rows = getReadableDatabase().rawQuery("SELECT " + PROGRAM_COLUMNS + " FROM program WHERE "

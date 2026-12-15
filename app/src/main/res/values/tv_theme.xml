@@ -18,4 +18,6 @@
     <color name="tv_selected">#e4defa</color>
     <color name="tv_subtle">#f1eef9</color>
     <color name="tv_ripple">#255a4aa0</color>
+    <color name="tv_airings_badge">#D6F1EA</color>
+    <color name="tv_on_airings_badge">#165B4F</color>
 </resources>

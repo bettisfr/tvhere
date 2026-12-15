@@ -105,8 +105,8 @@
     <string name="searching">Ricerca in corso…</string>
     <string name="search_help">Cerca tra i programmi in onda e in arrivo sui canali visibili.</string>
     <string name="reminders">Promemoria</string>
-    <string name="remind">🔔 Avvisami</string>
-    <string name="edit_reminder">🔔 Modifica promemoria</string>
+    <string name="remind">Avvisami</string>
+    <string name="edit_reminder">Modifica promemoria</string>
     <string name="minutes_before">%1$d minuti prima</string>
     <string name="every_episode">Ogni episodio su %1$s</string>
     <string name="series_hint">Per le serie sono incluse le repliche con lo stesso titolo da questa puntata in poi. Se manca meno tempo di quello scelto, riceverai subito la notifica.</string>
@@ -148,4 +148,7 @@
     <string name="search_results_count">%1$d titoli</string>
     <string name="search_results_one">1 titolo</string>
     <string name="search_more_airings">+%1$d orari</string>
+    <string name="program_episode_compact">S%1$d Ep%2$d</string>
+    <string name="search_similar_titles">Titoli simili</string>
+    <string name="search_recent">Ricerche recenti</string>
 </resources>

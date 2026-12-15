@@ -37,13 +37,21 @@ public final class ReminderUi {
 
     public static void addButton(Activity a, LinearLayout body, Program p, String channel) {
         if (p.start() <= System.currentTimeMillis() / 1000) return;
-        Button button = new Button(a);
-        button.setAllCaps(false);
-        body.addView(button);
+        TextView button = new TextView(a, null, 0, R.style.TvText_OutlinedButton);
+        button.setCompoundDrawablesRelativeWithIntrinsicBounds(R.drawable.ic_tab_reminders, 0, 0, 0);
+        button.setCompoundDrawableTintList(a.getColorStateList(R.color.tv_accent));
+        float density = a.getResources().getDisplayMetrics().density;
+        button.setCompoundDrawablePadding(Math.round(6 * density));
+        button.setFocusable(true);
+        LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        size.topMargin = Math.round(8 * density);
+        size.bottomMargin = Math.round(6 * density);
+        body.addView(button, size);
         bind(a, button, p, channel);
     }
 
-    private static void bind(Activity a, Button button, Program p, String channel) {
+    private static void bind(Activity a, TextView button, Program p, String channel) {
         Reminder match = null;
         for (Reminder r : ReminderReceiver.all(a)) {
             if (r.country().equals(it.tvhere.app.epg.GuideCountry.selected(a)) && r.channel().equals(channel) && Reminder.normalized(p.title()).equals(Reminder.normalized(r.title()))
@@ -150,26 +158,29 @@ public final class ReminderUi {
         }
         Times times = new Times(a);
         for (boolean series : new boolean[]{false, true}) {
-            LinearLayout section = null;
+            boolean first = true;
             for (Reminder rule : rules) {
                 if (rule.series() != series) continue;
-                if (section == null) {
+                if (first) {
                     TextView label = new TextView(a, null, 0, R.style.SettingsText_SectionTitle);
                     label.setText(series ? R.string.repeating : R.string.upcoming_alerts);
                     panel.addView(label);
-                    section = (LinearLayout) a.getLayoutInflater().inflate(R.layout.settings_section, panel, false);
-                    section.setClipToOutline(true);
-                    panel.addView(section);
+                    first = false;
                 }
-                String date = series ? rule.channel() : rule.channel() + " · " + times.day(rule.start())
-                        + " " + times.clock(rule.start());
-                String label = rule.title() + "\n" + date + " · " + a.getString(R.string.minutes_before, rule.minutes());
-                SettingRow row = new SettingRow(a).setTitle(label).showArrow(true);
-                row.title().setSingleLine(false);
-                row.title().setMaxLines(4);
-                row.onClick(() -> edit(a, rule, null, () -> list(a, panel)));
-                section.addView(row);
+                panel.addView(reminderCard(a, panel, rule, times));
             }
         }
+    }
+
+    private static View reminderCard(Activity a, LinearLayout panel, Reminder rule, Times times) {
+        View card = a.getLayoutInflater().inflate(R.layout.reminder_card, panel, false);
+        ((TextView) card.findViewById(R.id.reminder_title)).setText(rule.title());
+        String date = rule.series() ? rule.channel() : rule.channel() + " · " + times.day(rule.start())
+                + ", " + times.clock(rule.start());
+        ((TextView) card.findViewById(R.id.reminder_date)).setText(date);
+        ((TextView) card.findViewById(R.id.reminder_lead)).setText(
+                a.getString(R.string.minutes_before, rule.minutes()));
+        card.setOnClickListener(v -> edit(a, rule, null, () -> list(a, panel)));
+        return card;
     }
 }

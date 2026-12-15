@@ -319,7 +319,7 @@ public final class EpgGrid extends View {
                     float bottom = top + textBase + 18 * density;
                     liveBox.set(badgeRight - w, bottom - h, badgeRight, bottom);
                     canvas.drawRoundRect(liveBox, h / 2, h / 2, liveBadge);
-                    canvas.drawText("LIVE", liveBox.left + 6 * density, liveBox.bottom - 4.5f * density, liveText);
+                    canvas.drawText("● LIVE", liveBox.left + 6 * density, liveBox.bottom - 4.5f * density, liveText);
                     liveHits.put(r, new android.graphics.RectF(liveBox));
                     clockRoom = liveBox.left - 6 * density - textLeft;
                 }
@@ -399,7 +399,7 @@ public final class EpgGrid extends View {
     }
 
     private float liveWidth() {
-        return liveText.measureText("LIVE") + 12 * density;
+        return liveText.measureText("● LIVE") + 12 * density;
     }
 
     private Paint dimPaint;

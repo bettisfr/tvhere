@@ -32,6 +32,10 @@ public final class MediasetRefresh {
     private static final int DAYS_AHEAD = 7;
     private static final int TIMEOUT_MS = 20_000;
 
+    private static final java.util.regex.Pattern EPISODE_TITLE = java.util.regex.Pattern.compile(
+            "^S(\\d+)\\s*EP?\\s*(\\d+)(?:\\s*[-–—:]\\s*|\\s+|$)(.*)$",
+            java.util.regex.Pattern.CASE_INSENSITIVE);
+
     private MediasetRefresh() {}
 
     /** Returns whether it fetched, so the schedules may have changed. */
@@ -42,7 +46,7 @@ public final class MediasetRefresh {
         for (ChannelCatalog.Entry entry : entries) {
             for (String id : entry.guideIds()) if (id.startsWith(EpgDatabase.MEDIASET_PREFIX)) wanted.append(id).append(',');
         }
-        String checked = db.meta("mediaset_checked_at");
+        String checked = db.meta("mediaset_episode_details_checked_at");
         if (!force && checked != null && now >= Long.parseLong(checked) && wanted.toString().equals(db.meta("mediaset_ids"))
                 && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return false;
         LocalDate today = LocalDate.now(ROME);
@@ -99,7 +103,7 @@ public final class MediasetRefresh {
         // Retry failed requests on the next launch after a 30-minute cooldown.
         long checkedAt = incomplete || schedules.isEmpty()
                 ? now - CHECK_INTERVAL_MS + TimeUnit.MINUTES.toMillis(30) : now;
-        db.setMeta("mediaset_checked_at", Long.toString(checkedAt));
+        db.setMeta("mediaset_episode_details_checked_at", Long.toString(checkedAt));
         db.setMeta("mediaset_ids", wanted.toString());
         return true;
     }
@@ -125,11 +129,12 @@ public final class MediasetRefresh {
                 List<String> genres = new ArrayList<>();
                 String image = null;
                 int season = 0;
+                int episode = 0;
                 String country = null;
                 if (program != null) {
-                    String episode = text(program, "title");
+                    String programTitle = text(program, "title");
                     // An episode's own title, such as an edition or an episode name, when it adds something.
-                    if (episode != null && !episode.equalsIgnoreCase(title)) subtitle = episode;
+                    if (programTitle != null && !programTitle.equalsIgnoreCase(title)) subtitle = programTitle;
                     JSONArray kinds = program.optJSONArray("mediasetprogram$genres");
                     if (kinds != null) for (int k = 0; k < kinds.length(); k++) genres.add(kinds.getString(k));
                     JSONObject thumbnails = program.optJSONObject("thumbnails");
@@ -147,10 +152,19 @@ public final class MediasetRefresh {
                     JSONArray countries = program.optJSONArray("mediasetprogram$countryProduction");
                     if (countries != null && countries.length() > 0) country = countries.optString(0, null);
                 }
+                String shortDescription = text(listing, "mediasetlisting$shortDescription");
+                var details = EPISODE_TITLE.matcher(shortDescription == null ? "" : shortDescription);
+                if (!details.matches()) details = EPISODE_TITLE.matcher(subtitle == null ? "" : subtitle);
+                if (details.matches()) {
+                    season = number(details.group(1));
+                    episode = number(details.group(2));
+                    subtitle = details.group(3).trim();
+                    if (subtitle.isEmpty()) subtitle = null;
+                }
                 String description = text(listing, "description");
                 if (description == null && program != null) description = text(program, "description");
                 programs.add(new Program(channelId, start, stop, title, subtitle, description, genres, image,
-                        season, 0, null, country, null, false, List.of(), List.of(), replay(program)));
+                        season, episode, null, country, null, false, List.of(), List.of(), replay(program)));
             }
         }
         return programs;

@@ -66,6 +66,22 @@
             android:paddingVertical="10dp" />
 
         <TextView
+            android:id="@+id/search_recent_title"
+            style="@style/TvText.Subhead"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingTop="6dp"
+            android:text="@string/search_recent"
+            android:visibility="gone" />
+
+        <it.tvhere.app.ui.FlowRow
+            android:id="@+id/search_recent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingVertical="10dp"
+            android:visibility="gone" />
+
+        <TextView
             style="@style/TvText.Body.Muted"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

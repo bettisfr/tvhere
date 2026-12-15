@@ -133,11 +133,23 @@ public final class ScheduleScreen {
             ((TextView) row.findViewById(R.id.program_time)).setText(times.clock(program.start()));
             ((TextView) row.findViewById(R.id.program_title)).setText(Titles.clean(program.title()));
             List<String> detail = new ArrayList<>();
+            if (Titles.isSeason(program.season()) && program.episode() > 0) {
+                detail.add(activity.getString(R.string.program_episode_compact, program.season(), program.episode()));
+            } else if (Titles.isSeason(program.season())) {
+                detail.add(activity.getString(R.string.program_season, program.season()));
+            } else if (program.episode() > 0) {
+                detail.add(activity.getString(R.string.program_episode, program.episode()));
+            }
             if (program.subtitle() != null) detail.add(program.subtitle());
             if (!program.categories().isEmpty()) detail.add(program.categories().get(0));
             TextView detailView = row.findViewById(R.id.program_detail);
             if (detail.isEmpty()) detailView.setVisibility(View.GONE);
             else detailView.setText(String.join(" · ", detail));
+            if (program.episode() > 0 && program.description() != null && !program.description().isBlank()) {
+                TextView synopsis = row.findViewById(R.id.program_synopsis);
+                synopsis.setText(program.description());
+                synopsis.setVisibility(View.VISIBLE);
+            }
             boolean ended = program.stop() <= now;
             if (ended) row.setAlpha(0.55f);
             if (program.start() <= now && now < program.stop()) {

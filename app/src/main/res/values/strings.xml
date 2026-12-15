@@ -108,8 +108,8 @@
     <string name="searching">Searching…</string>
     <string name="search_help">Search current and upcoming programs on visible channels.</string>
     <string name="reminders">Reminders</string>
-    <string name="remind">🔔 Remind me</string>
-    <string name="edit_reminder">🔔 Edit reminder</string>
+    <string name="remind">Remind me</string>
+    <string name="edit_reminder">Edit reminder</string>
     <string name="minutes_before">%1$d min before</string>
     <string name="every_episode">Every episode on %1$s</string>
     <string name="series_hint">Series reminders include repeats with the same title from this airing onward. If the selected lead time has passed, you will be notified immediately.</string>
@@ -151,4 +151,7 @@
     <string name="search_results_count">%1$d titles</string>
     <string name="search_results_one">1 title</string>
     <string name="search_more_airings">+%1$d times</string>
+    <string name="program_episode_compact">S%1$d E%2$d</string>
+    <string name="search_similar_titles">Similar titles</string>
+    <string name="search_recent">Recent searches</string>
 </resources>

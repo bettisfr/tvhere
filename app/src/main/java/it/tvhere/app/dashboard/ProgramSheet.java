@@ -61,11 +61,16 @@ public final class ProgramSheet {
         String live = program.start() <= now && now < program.stop() ? liveLink.apply(program.channelId()) : null;
         it.tvhere.app.reminders.ReminderUi.addButton(activity, body, program, channel);
         if (program.stop() <= now && program.replayUrl() != null) {
-            android.widget.Button replay = new android.widget.Button(activity);
+            TextView replay = new TextView(activity, null, 0, R.style.TvText_OutlinedButton);
             replay.setText(program.channelId().startsWith(EpgDatabase.RAIPLAY_PREFIX)
                     ? R.string.replay_rai : R.string.replay_mediaset);
             replay.setOnClickListener(v -> LiveLinks.open(activity, program.replayUrl()));
-            body.addView(replay);
+            replay.setFocusable(true);
+            LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            size.topMargin = sheet.dp(8);
+            size.bottomMargin = sheet.dp(6);
+            body.addView(replay, size);
         }
         if (live != null) {
             // On now: a LIVE badge beside the time, opening the broadcaster's own stream.

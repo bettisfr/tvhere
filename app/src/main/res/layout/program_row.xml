@@ -40,5 +40,14 @@
             android:paddingTop="3dp"
             android:singleLine="true"
             android:ellipsize="end" />
+        <TextView
+            android:id="@+id/program_synopsis"
+            style="@style/TvText.Body.Muted"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingTop="3dp"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:visibility="gone" />
     </LinearLayout>
 </LinearLayout>
