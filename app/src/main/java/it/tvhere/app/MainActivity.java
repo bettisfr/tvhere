@@ -39,9 +39,6 @@ import it.tvhere.app.epg.Schedule;
 import it.tvhere.app.epg.Titles;
 import it.tvhere.app.net.Background;
 import it.tvhere.app.sources.EpgRefresh;
-import it.tvhere.app.ui.FlowLayout;
-import it.tvhere.app.ui.ProgressLine;
-import it.tvhere.app.ui.Sheet;
 import it.tvhere.app.ui.Times;
 import it.tvhere.app.update.GitHubUpdates;
 import it.tvhere.app.views.EpgGrid;
@@ -117,6 +114,7 @@ public final class MainActivity extends Activity {
         setContentView(R.layout.main_dashboard);
         times = new Times(this);
         programSheet = new ProgramSheet(this, this::channelName, this::liveLink);
+        nowScreen = new NowScreen(this, times, programSheet, this::openChannel, () -> dragging = true);
         discover = new it.tvhere.app.dashboard.Discover(this, programSheet);
         scheduleScreen = new ScheduleScreen(this, programSheet);
         ((TextView) findViewById(R.id.place_header)).setText(GuideCountry.name(country, getResources().getConfiguration().getLocales().get(0)));
@@ -132,7 +130,7 @@ public final class MainActivity extends Activity {
         hiddenGroups = loadHiddenGroups();
         hiddenChannels.addAll(getPreferences(MODE_PRIVATE).getStringSet(filterKey("hiddenChannels"), new HashSet<>()));
         favoritesGrid = getPreferences(MODE_PRIVATE).getBoolean(filterKey("favoritesGrid"), false);
-        findViewById(R.id.refresh_guide).setOnClickListener(v -> loadGuide(true));
+        findViewById(R.id.refresh_guide).setOnClickListener(v -> loadGuide());
         content.setOnDragListener(this::onFavoriteDrag);
         swipes = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(android.view.MotionEvent first, android.view.MotionEvent last,
@@ -154,8 +152,12 @@ public final class MainActivity extends Activity {
         } else {
             tab = Tab.valueOf(StartScreen.tab(this));
         }
-        loadGuide(false);
         if (getResources().getBoolean(R.bool.check_for_release_updates)) GitHubUpdates.checkAutomatically(this);
+    }
+
+    @Override protected void onStart() {
+        super.onStart();
+        loadGuide();
     }
 
     /** A sideways swipe in On now switches between what is on and what follows. */
@@ -173,7 +175,7 @@ public final class MainActivity extends Activity {
         if (action == android.view.MotionEvent.ACTION_UP && pullStart >= 0) {
             float dy = event.getY() - pullStart;
             if (dy > 96 * getResources().getDisplayMetrics().density && dy > 2 * Math.abs(event.getX() - pullX)
-                    && scroll.getScrollY() == 0 && tab != Tab.GRID) loadGuide(true);
+                    && scroll.getScrollY() == 0 && tab != Tab.GRID) loadGuide();
             pullStart = -1;
         }
         return handled;
@@ -223,7 +225,7 @@ public final class MainActivity extends Activity {
     }
 
     /** Brings the guide on the phone up to date, downloading it only when it changed. */
-    private void loadGuide(boolean force) {
+    private void loadGuide() {
         if (guideLoading) return;
         guideLoading = true;
         findViewById(R.id.refresh_guide).setEnabled(false);
@@ -234,7 +236,7 @@ public final class MainActivity extends Activity {
         Background.IO.execute(() -> {
             EpgDatabase.Summary summary;
             try {
-                summary = EpgRefresh.refresh(db, country, force);
+                summary = EpgRefresh.refresh(db, country, true);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Guide refresh failed", error);
                 summary = db.summary();
@@ -256,12 +258,12 @@ public final class MainActivity extends Activity {
             // Then the broadcasters' own schedules, which reach further ahead; the guide shows meanwhile.
             boolean fetched = false;
             try {
-                fetched |= it.tvhere.app.sources.RaiPlayRefresh.refresh(db, entries, force);
+                fetched |= it.tvhere.app.sources.RaiPlayRefresh.refresh(db, entries, true);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "RaiPlay refresh failed", error);
             }
             try {
-                fetched |= it.tvhere.app.sources.MediasetRefresh.refresh(db, entries, force);
+                fetched |= it.tvhere.app.sources.MediasetRefresh.refresh(db, entries, true);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Mediaset refresh failed", error);
             }
@@ -348,7 +350,7 @@ public final class MainActivity extends Activity {
         channelRows.clear();
         boolean browsing = tab == Tab.SEARCH;
         scroll.setVisibility(onGrid || browsing ? View.GONE : View.VISIBLE);
-        discover.display(browsing, visibleChannels());
+        discover.display(browsing, visibleChannels(), guideLoading);
         if (browsing) return;
         content.removeAllViews();
         if (onGrid) return;
@@ -357,7 +359,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (guide == null || guideFailed) {
-            addCard(getString(R.string.guide_title), guideText(), guideFailed ? () -> loadGuide(true) : null);
+            addCard(getString(R.string.guide_title), guideText(), guideFailed ? () -> loadGuide() : null);
             if (guide == null) return;
         }
         if (tab == Tab.NOW) addNow();
@@ -366,6 +368,8 @@ public final class MainActivity extends Activity {
     }
 
     // On now
+
+    private NowScreen nowScreen;
 
     private void addNow() {
         Map<String, ChannelCatalog.Listed> byName = new HashMap<>();
@@ -466,134 +470,12 @@ public final class MainActivity extends Activity {
 
     /** The favorites in order, each with up, down and remove; changes are kept at once. */
     private void editFavorites() {
-        Sheet sheet = new Sheet(this, getString(R.string.favorites_edit_title));
-        List<String> names = new ArrayList<>(Favorites.all(this, catalog));
-        LinearLayout list = new LinearLayout(this);
-        list.setOrientation(LinearLayout.VERTICAL);
-        sheet.body().addView(list);
-        TextView hint = new TextView(this, null, 0, R.style.TvText_Body_Muted);
-        hint.setText(R.string.favorites_edit_hint);
-        hint.setPadding(0, sheet.dp(10), 0, 0);
-        sheet.body().addView(hint);
-        Runnable[] fill = new Runnable[1];
-        fill[0] = () -> {
-            list.removeAllViews();
-            if (names.isEmpty()) {
-                TextView empty = new TextView(this, null, 0, R.style.TvText_Subhead_Muted);
-                empty.setText(R.string.now_no_favorites);
-                list.addView(empty);
-                return;
-            }
-            for (int i = 0; i < names.size(); i++) {
-                int index = i;
-                String name = names.get(i);
-                View row = getLayoutInflater().inflate(R.layout.favorite_edit_row, list, false);
-                ((TextView) row.findViewById(R.id.favorite_position)).setText(Integer.toString(i + 1));
-                ((TextView) row.findViewById(R.id.favorite_name)).setText(name);
-                View up = row.findViewById(R.id.favorite_up);
-                View down = row.findViewById(R.id.favorite_down);
-                up.setEnabled(i > 0);
-                up.setAlpha(i > 0 ? 1 : 0.3f);
-                down.setEnabled(i < names.size() - 1);
-                down.setAlpha(i < names.size() - 1 ? 1 : 0.3f);
-                up.setOnClickListener(view -> {
-                    java.util.Collections.swap(names, index, index - 1);
-                    Favorites.save(this, names);
-                    fill[0].run();
-                });
-                down.setOnClickListener(view -> {
-                    java.util.Collections.swap(names, index, index + 1);
-                    Favorites.save(this, names);
-                    fill[0].run();
-                });
-                row.findViewById(R.id.favorite_remove).setOnClickListener(view -> {
-                    names.remove(index);
-                    Favorites.save(this, names);
-                    fill[0].run();
-                });
-                list.addView(row);
-            }
-        };
-        fill[0].run();
-        sheet.button(getString(R.string.favorites_done), true, 1, sheet::dismiss);
-        sheet.onDismiss(this::render);
-        sheet.show();
+        FavoritesEditor.show(this, catalog, this::render);
     }
 
     private View nowRow(ChannelCatalog.Listed channel, long now) {
-        View row = getLayoutInflater().inflate(R.layout.now_row, content, false);
-        int number = channel.entry().number();
-        ((TextView) row.findViewById(R.id.now_channel)).setText(
-                (number > 0 ? number + "  " : "") + channel.entry().name());
-        // What comes next is not on yet: no LIVE badge there.
-        it.tvhere.app.dashboard.LiveLinks.bind(row.findViewById(R.id.now_live), this, channel.entry().name(),
-                showNext ? null : liveNow(channel));
-        Schedule.NowNext showing = channel.guideId() == null ? null : nowNext.get(channel.guideId());
-        TextView title = row.findViewById(R.id.now_title);
-        TextView next = row.findViewById(R.id.now_next);
-        TextView span = row.findViewById(R.id.now_times);
-        FrameLayout progressBox = row.findViewById(R.id.now_progress);
-        Program on = showing == null ? null : showing.now();
-        if (showNext) return nextRow(row, channel, showing == null ? null : showing.next(), now);
-        if (on != null) {
-            title.setText(Titles.clean(on.title()));
-            span.setText(times.clock(on.start()) + "–" + times.clock(on.stop()));
-            ProgressLine progress = new ProgressLine(this);
-            progress.setFraction((float) (now - on.start()) / on.duration());
-            progressBox.addView(progress, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
-                    ViewGroup.LayoutParams.WRAP_CONTENT));
-        } else {
-            title.setText(channel.guideId() == null ? R.string.channel_no_guide : R.string.channel_off_air);
-            title.setTextColor(getColor(R.color.tv_muted));
-            progressBox.setVisibility(View.GONE);
-        }
-        Program after = showing == null ? null : showing.next();
-        if (after != null) {
-            next.setText(getString(R.string.now_next, times.clock(after.start()), Titles.clean(after.title())));
-        } else {
-            next.setVisibility(View.GONE);
-        }
-        // A tap opens what is on; the channel's whole schedule is one tap away from there.
-        row.setOnClickListener(view -> {
-            if (on != null) programSheet.show(on);
-            else openChannel(channel);
-        });
-        // Touch and hold to drag the channel to another place in the list.
-        row.setTag(channel.entry().name());
-        row.setOnLongClickListener(view -> {
-            dragging = true;
-            view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
-            view.startDragAndDrop(null, new View.DragShadowBuilder(view), view, 0);
-            view.setAlpha(0.25f);
-            return true;
-        });
-        row.findViewById(R.id.now_channel).setOnClickListener(view -> openChannel(channel));
-        return row;
-    }
-
-    /** The On now card in "Up next": the following program, when it starts and how soon. */
-    private View nextRow(View row, ChannelCatalog.Listed channel, Program next, long now) {
-        TextView title = row.findViewById(R.id.now_title);
-        TextView span = row.findViewById(R.id.now_times);
-        TextView soon = row.findViewById(R.id.now_next);
-        row.findViewById(R.id.now_progress).setVisibility(View.GONE);
-        if (next != null) {
-            title.setText(Titles.clean(next.title()));
-            span.setText(times.clock(next.start()) + "–" + times.clock(next.stop()));
-            long wait = Math.max(0, next.start() - now);
-            soon.setText(wait < 60 ? getString(R.string.now_starting) : getString(R.string.now_starts_in,
-                    times.duration(wait)));
-            soon.setTextColor(getColor(R.color.tv_accent));
-        } else {
-            title.setText(channel.guideId() == null ? R.string.channel_no_guide : R.string.channel_off_air);
-            title.setTextColor(getColor(R.color.tv_muted));
-            soon.setVisibility(View.GONE);
-        }
-        row.setOnClickListener(view -> {
-            if (next != null) programSheet.show(next);
-            else openChannel(channel);
-        });
-        return row;
+        return nowScreen.row(content, channel, now, showNext, liveNow(channel),
+                channel.guideId() == null ? null : nowNext.get(channel.guideId()));
     }
 
     // Channels
@@ -686,7 +568,7 @@ public final class MainActivity extends Activity {
     // Grid
 
     private void setUpGrid() {
-        findViewById(R.id.grid_retry).setOnClickListener(v -> loadGuide(true));
+        findViewById(R.id.grid_retry).setOnClickListener(v -> loadGuide());
         grid = new EpgGrid(this);
         ((FrameLayout) findViewById(R.id.grid_frame)).addView(grid, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -786,51 +668,8 @@ public final class MainActivity extends Activity {
     // Filters
 
     private void showFilters() {
-        Sheet sheet = new Sheet(this, getString(R.string.filters));
-        sheet.section(R.string.filters_groups);
-        FlowLayout row = sheet.chips();
-        Set<ChannelCatalog.Group> hidden = EnumSet.noneOf(ChannelCatalog.Group.class);
-        hidden.addAll(hiddenGroups);
-        for (ChannelCatalog.Group group : GuideCountry.ITALY.equals(country)
-                ? ChannelCatalog.Group.values() : new ChannelCatalog.Group[]{ChannelCatalog.Group.FREE}) {
-            sheet.chip(row, getString(groupName(group)), !hidden.contains(group), view -> {
-                if (!hidden.remove(group)) hidden.add(group);
-                view.setSelected(!hidden.contains(group));
-            });
-        }
-        TextView hint = new TextView(this, null, 0, R.style.TvText_Body_Muted);
-        hint.setText(R.string.filters_groups_hint);
-        hint.setPadding(0, sheet.dp(10), 0, 0);
-        sheet.body().addView(hint);
-        Set<String> excluded = new HashSet<>(hiddenChannels);
-        android.widget.CheckBox favorites = new android.widget.CheckBox(this);
-        favorites.setText(R.string.grid_favorites);
-        favorites.setChecked(favoritesGrid);
-        sheet.body().addView(favorites);
-        android.widget.Button choose = new android.widget.Button(this);
-        choose.setText(R.string.choose_channels);
-        choose.setOnClickListener(v -> {
-            String[] names = channels.stream().map(c -> c.entry().name()).toArray(String[]::new);
-            boolean[] selected = new boolean[names.length];
-            for (int i = 0; i < names.length; i++) selected[i] = !excluded.contains(names[i]);
-            new android.app.AlertDialog.Builder(this).setTitle(R.string.choose_channels)
-                    .setMultiChoiceItems(names, selected, (dialog, i, checked) -> selected[i] = checked)
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                        excluded.clear();
-                        for (int i = 0; i < names.length; i++) if (!selected[i]) excluded.add(names[i]);
-                    }).show();
-        });
-        sheet.body().addView(choose);
-        sheet.button(getString(R.string.filters_show_all), false, 1, () -> {
-            sheet.dismiss();
-            applyFilters(EnumSet.noneOf(ChannelCatalog.Group.class), new HashSet<>(), false);
-        });
-        sheet.button(getString(R.string.filters_apply), true, 1, () -> {
-            sheet.dismiss();
-            applyFilters(hidden, excluded, favorites.isChecked());
-        });
-        sheet.show();
+        ChannelFilters.show(this, country, channels, hiddenGroups, hiddenChannels, favoritesGrid,
+                this::groupName, this::applyFilters);
     }
 
     private void applyFilters(Set<ChannelCatalog.Group> hidden, Set<String> excluded, boolean favoritesOnly) {

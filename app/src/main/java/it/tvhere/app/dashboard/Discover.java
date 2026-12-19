@@ -38,6 +38,7 @@ public final class Discover {
     private final ListView list;
     private final Runnable reload = this::load;
     private Map<String, String> channels = Map.of();
+    private boolean guideLoading;
     private int generation;
 
     public Discover(Activity activity, ProgramSheet details) {
@@ -95,7 +96,8 @@ public final class Discover {
         query.setText(state.getString("searchTerm", ""));
     }
 
-    public void display(boolean visible, List<ChannelCatalog.Listed> entries) {
+    public void display(boolean visible, List<ChannelCatalog.Listed> entries, boolean guideLoading) {
+        this.guideLoading = guideLoading;
         generation++;
         panel.removeCallbacks(reload);
         if (!visible && panel.getVisibility() == View.VISIBLE) hideKeyboard();
@@ -105,7 +107,7 @@ public final class Discover {
         for (ChannelCatalog.Listed entry : entries) {
             if (entry.guideId() != null) channels.put(entry.guideId(), entry.entry().name());
         }
-        loadGenres();
+        if (!guideLoading) loadGenres();
         load();
     }
 
@@ -146,6 +148,7 @@ public final class Discover {
             return;
         }
         message.setText(R.string.searching);
+        if (guideLoading) return;
         Map<String, String> names = new LinkedHashMap<>(channels);
         Background.IO.execute(() -> {
             EpgDatabase db = EpgDatabase.get(activity);
