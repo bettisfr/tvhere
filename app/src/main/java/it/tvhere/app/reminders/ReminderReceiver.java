@@ -75,6 +75,11 @@ public final class ReminderReceiver extends BroadcastReceiver {
         WORK.execute(() -> schedule(app));
     }
 
+    static void refreshAndWait(Context context) throws InterruptedException, java.util.concurrent.ExecutionException {
+        Context app = context.getApplicationContext();
+        WORK.submit(() -> schedule(app)).get();
+    }
+
     public static boolean precise(Context c) {
         return Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms();
     }
@@ -86,17 +91,25 @@ public final class ReminderReceiver extends BroadcastReceiver {
     }
 
     private static void schedule(Context app) {
+        while (scheduleNext(app)) {
+            // Re-evaluate consecutive episodes before returning to the caller.
+        }
+    }
+
+    private static boolean scheduleNext(Context app) {
         Context c = TvLanguage.withPreference(app);
+        SeriesRefresh.updateSchedule(c);
         Map<String, ?> snapshot = prefs(c).getAll();
         AlarmManager alarms = c.getSystemService(AlarmManager.class);
         PendingIntent alarm = PendingIntent.getBroadcast(c, 0, new Intent(c, ReminderReceiver.class).setAction(TICK),
                 PendingIntent.FLAG_IMMUTABLE);
         if (!ReminderUi.active(c)) {
             alarms.cancel(alarm);
-            return;
+            return false;
         }
         long now = System.currentTimeMillis() / 1000;
         long next = Long.MAX_VALUE;
+        boolean deliveredSeries = false;
         Map<String, String> sources = new HashMap<>();
         for (Map.Entry<String, ?> item : snapshot.entrySet()) {
             Reminder r;
@@ -137,26 +150,27 @@ public final class ReminderReceiver extends BroadcastReceiver {
                 catch (SecurityException denied) { continue; }
                 if (r.series()) {
                     prefs(c).edit().putString(r.key(), r.delivered(airing).encode()).apply();
-                    // Re-evaluate consecutive episodes without a second wakeup.
-                    refresh(app);
+                    deliveredSeries = true;
                 } else {
                     prefs(c).edit().remove(r.key()).apply();
                 }
             }
         }
+        if (deliveredSeries) return true;
         if (next == Long.MAX_VALUE) {
             alarms.cancel(alarm);
-            return;
+            return false;
         }
         if (precise(c)) {
             try {
                 alarms.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next * 1000, alarm);
-                return;
+                return false;
             } catch (SecurityException revoked) {
                 // Permission may have changed since the check.
             }
         }
         alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next * 1000, alarm);
+        return false;
     }
 
     private static long nextEpisode(EpgDatabase db, String id, Reminder r, long now) {

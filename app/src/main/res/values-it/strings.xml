@@ -109,7 +109,7 @@
     <string name="edit_reminder">Modifica promemoria</string>
     <string name="minutes_before">%1$d minuti prima</string>
     <string name="every_episode">Ogni episodio su %1$s</string>
-    <string name="series_hint">Per le serie sono incluse le repliche con lo stesso titolo da questa puntata in poi. Se manca meno tempo di quello scelto, riceverai subito la notifica.</string>
+    <string name="series_hint">Per le serie sono incluse le repliche con lo stesso titolo da questa puntata in poi. La guida viene controllata in background circa ogni sei ore con una connessione; Android può ritardare i controlli. Se manca meno tempo di quello scelto, riceverai subito la notifica.</string>
     <string name="reminder_save">Salva</string>
     <string name="reminder_delete">Elimina</string>
     <string name="already_started">Programma già iniziato</string>

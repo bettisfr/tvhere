@@ -37,8 +37,9 @@ public final class RaiPlayRefresh {
 
     private RaiPlayRefresh() {}
 
-    /** Returns whether it fetched, so the schedules may have changed. */
-    public static boolean refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
+    /** Reports whether listings were fetched and whether requests failed. */
+    public static synchronized RefreshResult refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
+        if (Thread.currentThread().isInterrupted()) return RefreshResult.SKIPPED;
         long now = System.currentTimeMillis();
         // The channels asked for: a catalog that gained some fetches again at once.
         // The parsing's version too, so a change in how schedules are read fetches them again.
@@ -48,7 +49,7 @@ public final class RaiPlayRefresh {
         }
         String checked = db.meta("raiplay_checked_at");
         if (!force && checked != null && now >= Long.parseLong(checked) && wanted.toString().equals(db.meta("raiplay_ids"))
-                && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return false;
+                && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return RefreshResult.SKIPPED;
         LocalDate today = LocalDate.now(ROME);
         long started = System.nanoTime();
         // A few requests at a time: each is small, and one at a time took minutes.
@@ -76,6 +77,10 @@ public final class RaiPlayRefresh {
                 fetches.put(id, days);
             }
         }
+        if (fetches.isEmpty()) {
+            pool.shutdownNow();
+            return RefreshResult.SKIPPED;
+        }
         boolean incomplete = false;
         Map<String, List<Program>> schedules = new HashMap<>();
         try {
@@ -93,11 +98,16 @@ public final class RaiPlayRefresh {
                 }
                 if (any && !programs.isEmpty()) schedules.put(fetch.getKey(), Schedule.normalize(programs));
             }
-        } catch (InterruptedException | java.util.concurrent.ExecutionException stopped) {
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            return RefreshResult.SKIPPED;
+        } catch (java.util.concurrent.ExecutionException stopped) {
+            incomplete = true;
             android.util.Log.w("TvHere", "RaiPlay schedules stopped: " + stopped);
         } finally {
             pool.shutdownNow();
         }
+        if (Thread.currentThread().isInterrupted()) return RefreshResult.SKIPPED;
         if (!schedules.isEmpty()) db.replaceSchedules(schedules, now / 1000);
         android.util.Log.i("TvHere", "RaiPlay schedules took "
                 + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + " ms for " + schedules.size() + " channels");
@@ -106,7 +116,7 @@ public final class RaiPlayRefresh {
                 ? now - CHECK_INTERVAL_MS + TimeUnit.MINUTES.toMillis(30) : now;
         db.setMeta("raiplay_checked_at", Long.toString(checkedAt));
         db.setMeta("raiplay_ids", wanted.toString());
-        return true;
+        return incomplete ? RefreshResult.INCOMPLETE : RefreshResult.FETCHED;
     }
 
     /** One day's schedule file of a channel. Times are Italian. */

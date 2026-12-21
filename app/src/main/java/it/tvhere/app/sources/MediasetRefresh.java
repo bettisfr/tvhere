@@ -38,8 +38,9 @@ public final class MediasetRefresh {
 
     private MediasetRefresh() {}
 
-    /** Returns whether it fetched, so the schedules may have changed. */
-    public static boolean refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
+    /** Reports whether listings were fetched and whether requests failed. */
+    public static synchronized RefreshResult refresh(EpgDatabase db, List<ChannelCatalog.Entry> entries, boolean force) {
+        if (Thread.currentThread().isInterrupted()) return RefreshResult.SKIPPED;
         long now = System.currentTimeMillis();
         // The channels asked for: a catalog that gained some fetches again at once.
         StringBuilder wanted = new StringBuilder();
@@ -48,7 +49,7 @@ public final class MediasetRefresh {
         }
         String checked = db.meta("mediaset_episode_details_checked_at");
         if (!force && checked != null && now >= Long.parseLong(checked) && wanted.toString().equals(db.meta("mediaset_ids"))
-                && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return false;
+                && now - Long.parseLong(checked) < CHECK_INTERVAL_MS) return RefreshResult.SKIPPED;
         LocalDate today = LocalDate.now(ROME);
         long started = System.nanoTime();
         // A few requests at a time: each is small, and one at a time took minutes.
@@ -75,6 +76,10 @@ public final class MediasetRefresh {
                 fetches.put(id, days);
             }
         }
+        if (fetches.isEmpty()) {
+            pool.shutdownNow();
+            return RefreshResult.SKIPPED;
+        }
         boolean incomplete = false;
         Map<String, List<Program>> schedules = new HashMap<>();
         try {
@@ -92,11 +97,16 @@ public final class MediasetRefresh {
                 }
                 if (any && !programs.isEmpty()) schedules.put(fetch.getKey(), Schedule.normalize(programs));
             }
-        } catch (InterruptedException | java.util.concurrent.ExecutionException stopped) {
+        } catch (InterruptedException stopped) {
+            Thread.currentThread().interrupt();
+            return RefreshResult.SKIPPED;
+        } catch (java.util.concurrent.ExecutionException stopped) {
+            incomplete = true;
             android.util.Log.w("TvHere", "Mediaset schedules stopped: " + stopped);
         } finally {
             pool.shutdownNow();
         }
+        if (Thread.currentThread().isInterrupted()) return RefreshResult.SKIPPED;
         if (!schedules.isEmpty()) db.replaceSchedules(schedules, now / 1000);
         android.util.Log.i("TvHere", "Mediaset schedules took "
                 + TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started) + " ms for " + schedules.size() + " channels");
@@ -105,7 +115,7 @@ public final class MediasetRefresh {
                 ? now - CHECK_INTERVAL_MS + TimeUnit.MINUTES.toMillis(30) : now;
         db.setMeta("mediaset_episode_details_checked_at", Long.toString(checkedAt));
         db.setMeta("mediaset_ids", wanted.toString());
-        return true;
+        return incomplete ? RefreshResult.INCOMPLETE : RefreshResult.FETCHED;
     }
 
     /** One response of the listings feed. */

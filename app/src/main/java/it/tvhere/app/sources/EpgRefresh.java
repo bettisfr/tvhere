@@ -49,12 +49,17 @@ public final class EpgRefresh {
         return now >= firstSeen && now - firstSeen >= COVERAGE_CONFIRMATION_MS;
     }
 
+    private static void checkInterrupted() throws InterruptedException {
+        if (Thread.currentThread().isInterrupted()) throw new InterruptedException();
+    }
+
     /** The guide of a country, such as IT. */
     public static String url(String country) {
         return SOURCE + "epg_ripper_" + country + "1.xml.gz";
     }
 
-    public static EpgDatabase.Summary refresh(EpgDatabase db, String country, boolean force) throws Exception {
+    public static synchronized EpgDatabase.Summary refresh(EpgDatabase db, String country, boolean force) throws Exception {
+        checkInterrupted();
         long now = System.currentTimeMillis();
         String checked = db.meta("checked_at");
         boolean recent = checked != null && now >= Long.parseLong(checked)
@@ -106,6 +111,7 @@ public final class EpgRefresh {
                     throw new java.io.IOException("Awaiting confirmation of reduced XMLTV guide: " + usable.size());
                 }
             }
+            checkInterrupted();
             db.replace(channels, normalized, now / 1000);
             return validators;
         }, "User-Agent", USER_AGENT);

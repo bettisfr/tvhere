@@ -258,12 +258,14 @@ public final class MainActivity extends Activity {
             // Then the broadcasters' own schedules, which reach further ahead; the guide shows meanwhile.
             boolean fetched = false;
             try {
-                fetched |= it.tvhere.app.sources.RaiPlayRefresh.refresh(db, entries, true);
+                fetched |= it.tvhere.app.sources.RaiPlayRefresh.refresh(db, entries, true)
+                        != it.tvhere.app.sources.RefreshResult.SKIPPED;
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "RaiPlay refresh failed", error);
             }
             try {
-                fetched |= it.tvhere.app.sources.MediasetRefresh.refresh(db, entries, true);
+                fetched |= it.tvhere.app.sources.MediasetRefresh.refresh(db, entries, true)
+                        != it.tvhere.app.sources.RefreshResult.SKIPPED;
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Mediaset refresh failed", error);
             }

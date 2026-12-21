@@ -11,13 +11,13 @@ Italy is selected by default. Choose a different country or territory in Setting
 - **Replay** opens the official RaiPlay or Mediaset Infinity video when the broadcaster supplies a link and marks the video available. Access depends on the broadcaster.
 - **Grid** shows a day across channels. Enable favorites only in Filters, or hide individual channels and packages in Grid and Channels. On now keeps your favorites.
 - **Channels** opens daily schedules from yesterday through the next seven days, subject to availability. Program details include other airings, calendar and sharing actions. LIVE opens the broadcaster’s site or app.
-- **Refresh** with the toolbar button or pull down at the top of On now or Channels. Automatic checks normally run at most once every six hours when opening the app. Cached listings remain available offline.
+- **Refresh** with the toolbar button or pull down at the top of On now or Channels. Opening the app checks the guide immediately. Cached listings remain available offline.
 
 ## Reminders
 
-Tap the bell in an upcoming program to receive a notification 5, 10, 15 or 30 minutes beforehand. The bell tab lists single reminders and series separately. Tap an entry to edit or delete it. Series match by channel and title, including repeats, starting with the selected airing. New episodes depend on guide updates when opening the app. Single reminders keep the selected start time.
+Tap the bell in an upcoming program to receive a notification 5, 10, 15 or 30 minutes beforehand. The bell tab lists single reminders and series separately. Tap an entry to edit or delete it. Series match by channel and title, including repeats, starting with the selected airing. New episodes depend on guide updates, including background checks. Single reminders keep the selected start time.
 
-Settings → Notifications lets you pause reminders, choose a default lead time and check background access. Android can delay alarms without exact alarm access. Reminders are rescheduled after reboot or app updates.
+Settings → Notifications lets you pause reminders, choose a default lead time and check background access. Android can delay alarms without exact alarm access. Reminders are rescheduled after reboot or app updates. While series reminders are active, Android also checks their countries’ guides in the background about every six hours when a network is available. Android may defer these checks; opening the app still refreshes the guide immediately.
 
 ## Data sources
 

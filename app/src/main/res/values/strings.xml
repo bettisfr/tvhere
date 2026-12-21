@@ -112,7 +112,7 @@
     <string name="edit_reminder">Edit reminder</string>
     <string name="minutes_before">%1$d min before</string>
     <string name="every_episode">Every episode on %1$s</string>
-    <string name="series_hint">Series reminders include repeats with the same title from this airing onward. If the selected lead time has passed, you will be notified immediately.</string>
+    <string name="series_hint">Series reminders include repeats with the same title from this airing onward. Guides are checked in the background about every six hours when online; Android may delay checks. If the selected lead time has passed, you will be notified immediately.</string>
     <string name="reminder_save">Save</string>
     <string name="reminder_delete">Delete</string>
     <string name="already_started">Program already started</string>
