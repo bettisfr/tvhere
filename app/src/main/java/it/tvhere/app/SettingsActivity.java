@@ -1,6 +1,7 @@
 package it.tvhere.app;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import it.tvhere.app.epg.GuideCountry;
 import android.content.Intent;
 import android.net.Uri;
@@ -9,6 +10,7 @@ import it.tvhere.app.reminders.ReminderReceiver;
 import it.tvhere.app.reminders.ReminderUi;
 import android.content.Context;
 import android.os.Bundle;
+import android.text.format.Formatter;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.LinearLayout;
@@ -16,6 +18,7 @@ import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
@@ -25,7 +28,9 @@ import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
 
+import it.tvhere.app.net.Background;
 import it.tvhere.app.sources.EpgRefresh;
+import it.tvhere.app.sources.GuideCache;
 import it.tvhere.app.ui.SettingRow;
 import it.tvhere.app.update.GitHubUpdates;
 
@@ -150,10 +155,47 @@ public final class SettingsActivity extends Activity {
         choice(screen, R.id.setting_advance, ReminderUi.choices(this), () -> ReminderUi.advance(this),
                 index -> getSharedPreferences("alerts", 0).edit().putInt("advance", index).apply());
         subpage(screen, R.id.setting_background, null, this::background);
+        bindCache(screen.findViewById(R.id.setting_clear_cache));
         subpage(screen, R.id.setting_about, null, this::showAbout);
         subpage(screen, R.id.setting_credits, null, this::addCredits);
         setContentView(screen);
         overview.post(() -> overview.scrollTo(0, overviewOffset));
+    }
+
+    private void bindCache(SettingRow row) {
+        long bytes = GuideCache.size(this);
+        String size = Formatter.formatShortFileSize(this, bytes);
+        row.setValue(size);
+        row.setEnabled(bytes > 0);
+        row.onClick(() -> new AlertDialog.Builder(this)
+                .setTitle(R.string.cache_clear)
+                .setMessage(getString(R.string.cache_clear_message, size))
+                .setNegativeButton(android.R.string.cancel, null)
+                .setPositiveButton(R.string.cache_clear_confirm, (dialog, which) -> clearCache(row))
+                .show());
+    }
+
+    private void clearCache(SettingRow row) {
+        Context app = getApplicationContext();
+        row.setEnabled(false);
+        row.setValue(R.string.cache_clearing);
+        Background.IO.execute(() -> {
+            boolean cleared = false;
+            try {
+                GuideCache.clear(app);
+                cleared = true;
+            } catch (RuntimeException error) {
+                android.util.Log.w("TvHere", "Clearing the cache failed", error);
+            }
+            int message = cleared ? R.string.cache_cleared : R.string.cache_clear_failed;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
+                // The overview may have been left, or built again, in the meantime.
+                SettingRow shown = findViewById(R.id.setting_clear_cache);
+                if (shown != null) bindCache(shown);
+            });
+        });
     }
 
     private void back() {

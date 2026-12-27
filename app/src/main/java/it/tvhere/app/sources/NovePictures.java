@@ -19,6 +19,10 @@ public final class NovePictures {
 
     private NovePictures() {}
 
+    static void clear() {
+        cache.clear();
+    }
+
     static String page(String title) {
         return switch (Titles.pictureTitle(title).toLowerCase(Locale.ITALIAN)) {
             case "che tempo che fara'", "che tempo che farà", "che tempo che fa" -> "che-tempo-che-fa";

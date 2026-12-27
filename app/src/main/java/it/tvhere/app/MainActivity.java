@@ -39,6 +39,7 @@ import it.tvhere.app.epg.Schedule;
 import it.tvhere.app.epg.Titles;
 import it.tvhere.app.net.Background;
 import it.tvhere.app.sources.EpgRefresh;
+import it.tvhere.app.sources.GuideCache;
 import it.tvhere.app.ui.Times;
 import it.tvhere.app.update.GitHubUpdates;
 import it.tvhere.app.views.EpgGrid;
@@ -76,6 +77,8 @@ public final class MainActivity extends Activity {
     private Map<String, Schedule.NowNext> nowNext = Map.of();
     private Set<ChannelCatalog.Group> hiddenGroups = EnumSet.noneOf(ChannelCatalog.Group.class);
     private boolean guideLoading;
+    /** The {@link GuideCache#generation} the last load started from. */
+    private int loadedGeneration;
     private float pullStart = -1;
     private float pullX;
     private boolean favoritesGrid;
@@ -95,7 +98,8 @@ public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            refreshNow();
+            if (loadedGeneration != GuideCache.generation()) loadGuide();
+            else refreshNow();
             if (grid != null) grid.invalidate();
             main.postDelayed(this, TICK_MS);
         }
@@ -228,6 +232,7 @@ public final class MainActivity extends Activity {
     private void loadGuide() {
         if (guideLoading) return;
         guideLoading = true;
+        loadedGeneration = GuideCache.generation();
         findViewById(R.id.refresh_guide).setEnabled(false);
         findViewById(R.id.refresh_progress).setVisibility(View.VISIBLE);
         guideFailed = false;
@@ -293,11 +298,13 @@ public final class MainActivity extends Activity {
             catalog = entries;
             channels = listed;
             nowNext = showing;
-            if (again && dragging) return;
+            if (again && dragging && loadedGeneration == GuideCache.generation()) return;
             int scrolled = scroll.getScrollY();
             render();
             if (again) scroll.post(() -> scroll.scrollTo(0, scrolled));
             loadGrid();
+            // The cache was cleared during the load: part of the guide may be missing.
+            if (finished && loadedGeneration != GuideCache.generation()) loadGuide();
         });
     }
 

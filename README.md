@@ -4,7 +4,7 @@ TvHere is an open TV guide for Android, with an enhanced Italian guide and XMLTV
 
 ## Features
 
-Italy is selected by default. Choose a different country or territory in Settings → Guide country. Each guide has its own local cache and favorites. International guides use the feed’s channel list and listings. Verified live links are currently available in the Italian catalog. See the [work plan](PLAN.md) for future features.
+Italy is selected by default. Choose a different country or territory in Settings → Guide country. Each guide has its own local cache and favorites. Settings → Clear cache deletes the saved guides and pictures of every country; favorites, reminders and settings are kept. International guides use the feed’s channel list and listings. Verified live links are currently available in the Italian catalog. See the [work plan](PLAN.md) for future features.
 
 - **On now** shows favorites, progress and the next program. Swipe sideways to switch between current and upcoming programs.
 - **Search** finds current and upcoming programs by title, episode, description, channel, genre, actor or director across visible channels. Tap a grouped title to select a broadcast.

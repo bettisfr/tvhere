@@ -7,6 +7,7 @@ import android.database.sqlite.SQLiteDatabase;
 import android.database.sqlite.SQLiteOpenHelper;
 import android.database.sqlite.SQLiteStatement;
 
+import java.io.File;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -15,6 +16,7 @@ import java.util.Map;
 /** The guide on the phone: channels and their programs, replaced as a whole by each new download. */
 public final class EpgDatabase extends SQLiteOpenHelper {
     private static final String NAME = "guide.db";
+    private static final String COUNTRY_PREFIX = "guide-";
     private static final int VERSION = 3;
     /** Programs are kept for a day after they end, for "what did I miss" and late reminders. */
     public static final long KEEP_ENDED_SECONDS = 24 * 3600;
@@ -38,7 +40,27 @@ public final class EpgDatabase extends SQLiteOpenHelper {
 
     public static synchronized EpgDatabase get(Context context, String country) {
         return instances.computeIfAbsent(country, code -> new EpgDatabase(context.getApplicationContext(),
-                GuideCountry.ITALY.equals(code) ? NAME : "guide-" + code + ".db"));
+                fileName(code)));
+    }
+
+    private static String fileName(String country) {
+        return GuideCountry.ITALY.equals(country) ? NAME : COUNTRY_PREFIX + country + ".db";
+    }
+
+    public static File file(Context context, String country) {
+        return context.getDatabasePath(fileName(country));
+    }
+
+    /** The countries whose guide is on the phone. */
+    public static List<String> stored(Context context) {
+        List<String> countries = new ArrayList<>();
+        for (String name : context.databaseList()) {
+            if (NAME.equals(name)) countries.add(GuideCountry.ITALY);
+            else if (name.startsWith(COUNTRY_PREFIX) && name.endsWith(".db")) {
+                countries.add(name.substring(COUNTRY_PREFIX.length(), name.length() - ".db".length()));
+            }
+        }
+        return countries;
     }
 
     private EpgDatabase(Context context, String name) {
@@ -162,6 +184,21 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                 }
             }
         }
+    }
+
+    /** Deletes the guide with what is known of its downloads, and gives the space back. */
+    public void clear() {
+        SQLiteDatabase db = getWritableDatabase();
+        db.beginTransaction();
+        try {
+            db.delete("program", null, null);
+            db.delete("channel", null, null);
+            db.delete("meta", null, null);
+            db.setTransactionSuccessful();
+        } finally {
+            db.endTransaction();
+        }
+        db.execSQL("VACUUM");
     }
 
     /** Channels that have programs, the number of programs, and the time span they cover. */

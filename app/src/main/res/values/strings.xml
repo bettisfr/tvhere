@@ -154,4 +154,10 @@
     <string name="program_episode_compact">S%1$d E%2$d</string>
     <string name="search_similar_titles">Similar titles</string>
     <string name="search_recent">Recent searches</string>
+    <string name="cache_clear">Clear cache</string>
+    <string name="cache_clear_message">This deletes the saved TV guide (%1$s) and pictures. Downloading them again needs a connection. Favorites, reminders and settings are kept.</string>
+    <string name="cache_clear_confirm">Delete</string>
+    <string name="cache_clearing">Clearing…</string>
+    <string name="cache_cleared">Cache cleared.</string>
+    <string name="cache_clear_failed">Could not clear the cache.</string>
 </resources>

@@ -52,6 +52,12 @@ public final class SeriesRefresh extends JobService {
         }
     }
 
+    /** Asks for a new first run, as soon as there is a connection, instead of waiting for the next period. */
+    public static void restart(Context context) {
+        context.getSystemService(JobScheduler.class).cancel(JOB_ID);
+        updateSchedule(context);
+    }
+
     @Override public boolean onStartJob(JobParameters params) {
         running = params;
         pending = WORK.submit(() -> {

@@ -30,6 +30,10 @@ public final class Images {
 
     private Images() {}
 
+    public static void clear() {
+        CACHE.evictAll();
+    }
+
     /** Blocking. Prefer guide artwork before consulting the broadcaster. */
     public static java.util.List<String> candidates(EpgDatabase db, Program program) {
         java.util.List<String> urls = db.images(program);

@@ -151,4 +151,10 @@
     <string name="program_episode_compact">S%1$d Ep%2$d</string>
     <string name="search_similar_titles">Titoli simili</string>
     <string name="search_recent">Ricerche recenti</string>
+    <string name="cache_clear">Cancella cache</string>
+    <string name="cache_clear_message">Verranno eliminati la guida TV salvata (%1$s) e le immagini. Per scaricarli di nuovo serve una connessione. Preferiti, promemoria e impostazioni restano.</string>
+    <string name="cache_clear_confirm">Elimina</string>
+    <string name="cache_clearing">Cancellazione…</string>
+    <string name="cache_cleared">Cache cancellata.</string>
+    <string name="cache_clear_failed">Impossibile cancellare la cache.</string>
 </resources>
