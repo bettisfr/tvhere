@@ -35,6 +35,9 @@ import it.tvhere.app.ui.SettingRow;
 import it.tvhere.app.update.GitHubUpdates;
 
 public final class SettingsActivity extends Activity {
+    /** Opens straight on the guide country page, and closes from there. */
+    static final String COUNTRY_ONLY = "countryOnly";
+
     private ScrollView overview;
     private int overviewOffset;
     private boolean inSubpage;
@@ -48,6 +51,7 @@ public final class SettingsActivity extends Activity {
         setResult(RESULT_OK);
         TvTheme.applySystemBars(this);
         showOverview();
+        if (getIntent().getBooleanExtra(COUNTRY_ONLY, false)) findViewById(R.id.setting_country).performClick();
     }
 
     private LinearLayout backgroundPanel;
@@ -199,7 +203,7 @@ public final class SettingsActivity extends Activity {
     }
 
     private void back() {
-        if (inSubpage) showOverview();
+        if (inSubpage && !getIntent().getBooleanExtra(COUNTRY_ONLY, false)) showOverview();
         else finish();
     }
 
@@ -267,7 +271,7 @@ public final class SettingsActivity extends Activity {
                 option.setOnClickListener(v -> {
                     if (code.equals(selected)) return;
                     GuideCountry.select(this, code);
-                    showOverview();
+                    back();
                 });
             }
         }

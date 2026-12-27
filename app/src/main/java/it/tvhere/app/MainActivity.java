@@ -121,7 +121,10 @@ public final class MainActivity extends Activity {
         nowScreen = new NowScreen(this, times, programSheet, this::openChannel, () -> dragging = true);
         discover = new it.tvhere.app.dashboard.Discover(this, programSheet);
         scheduleScreen = new ScheduleScreen(this, programSheet);
-        ((TextView) findViewById(R.id.place_header)).setText(GuideCountry.name(country, getResources().getConfiguration().getLocales().get(0)));
+        TextView countryHeader = findViewById(R.id.place_header);
+        countryHeader.setText(GuideCountry.name(country, getResources().getConfiguration().getLocales().get(0)));
+        countryHeader.setOnClickListener(view -> startActivityForResult(
+                new Intent(this, SettingsActivity.class).putExtra(SettingsActivity.COUNTRY_ONLY, true), SETTINGS));
         content = findViewById(R.id.dashboard_content);
         scroll = findViewById(R.id.dashboard_scroll);
         gridPanel = findViewById(R.id.grid_panel);
