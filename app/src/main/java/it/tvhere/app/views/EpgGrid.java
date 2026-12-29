@@ -21,11 +21,12 @@ import it.tvhere.app.ui.Times;
 
 /**
  * The classic guide grid: channels down the side, time along the top, each program a box as long as it
- * lasts, and a line at the current time. It scrolls both ways; the channel column and the time ruler stay put.
+ * lasts, and lines at the current time and at midnight. It scrolls both ways, from one day into the next; the
+ * channel column and the time ruler stay put.
  */
 public final class EpgGrid extends View {
     /**
-     * A channel's row: its number (may be empty), its name, the day's programs in time order, and whether
+     * A channel's row: its number (may be empty), its name, its programs around the day in view, in time order, and whether
      * it has a free live stream, shown as a LIVE badge on the program that is on.
      */
     public record Row(String number, String name, List<Program> programs, boolean live) {}
@@ -34,6 +35,8 @@ public final class EpgGrid extends View {
         void onProgram(Program program);
         void onChannel(int row);
         void onLive(int row);
+        /** The viewer scrolled: {@code moment}, in epoch seconds, is near the left edge. */
+        void onScrolled(long moment);
     }
 
     private final float density;
@@ -57,6 +60,7 @@ public final class EpgGrid extends View {
     private final Paint onNow = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint tick = new Paint();
+    private final Paint midnightLine = new Paint();
     private final TextPaint title = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint small = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final TextPaint number = new TextPaint(Paint.ANTI_ALIAS_FLAG);
@@ -71,8 +75,10 @@ public final class EpgGrid extends View {
     private final GestureDetector gestures;
     private final Times times;
     private List<Row> rows = List.of();
+    /** The time that can be scrolled over; the rows may hold only the part around the day in view. */
     private long start;
     private long end;
+    private long[] midnights = {};
     private float scrollLeft;
     private float scrollTop;
     private Listener listener;
@@ -113,6 +119,8 @@ public final class EpgGrid extends View {
         line.setStrokeWidth(2 * density);
         tick.setColor(context.getColor(R.color.tv_card_outline));
         tick.setStrokeWidth(density);
+        midnightLine.setColor(context.getColor(R.color.tv_muted));
+        midnightLine.setStrokeWidth(density);
         Typeface medium = getResources().getFont(R.font.roboto_medium);
         Typeface regular = getResources().getFont(R.font.roboto);
         title.setColor(context.getColor(R.color.tv_text));
@@ -142,6 +150,7 @@ public final class EpgGrid extends View {
                 if (Math.abs(dx) > Math.abs(dy) * 1.5f) dy = 0;
                 else if (Math.abs(dy) > Math.abs(dx) * 1.5f) dx = 0;
                 moveTo(scrollLeft + dx, scrollTop + dy);
+                scrolled();
                 return true;
             }
 
@@ -165,18 +174,38 @@ public final class EpgGrid extends View {
         listener = value;
     }
 
-    /** Shows {@code newRows} from {@code from} to {@code to}, epoch seconds; keeps the scroll when it can. */
-    public void setData(List<Row> newRows, long from, long to) {
+    /** The days to scroll over: the start of each, and the end of the last, in epoch seconds. */
+    public void setDays(long[] bounds) {
+        midnights = bounds;
+        start = bounds[0];
+        end = bounds[bounds.length - 1];
+    }
+
+    /** Shows {@code newRows}, keeping the moment in view. */
+    public void setData(List<Row> newRows) {
         rows = newRows;
-        start = from;
-        end = to;
         moveTo(scrollLeft, scrollTop);
     }
 
-    /** Scrolls so the current time is a little after the left edge, or to the start of another day. */
+    private void scrolled() {
+        // As far from the edge as the current time is put, so that "now" is always today.
+        if (listener != null) listener.onScrolled(start + (long) ((scrollLeft + 40 * density) / pixelsPerSecond));
+    }
+
+    /** Ends a glide, before the grid is taken elsewhere. */
+    public void stop() {
+        scroller.forceFinished(true);
+    }
+
+    public void scrollTo(long moment) {
+        post(() -> moveTo((moment - start) * pixelsPerSecond, scrollTop));
+    }
+
+    /** Scrolls so the current time is a little after the left edge. */
     public void scrollToNow() {
         long now = System.currentTimeMillis() / 1000;
         float x = now >= start && now < end ? (now - start) * pixelsPerSecond - 40 * density : 0;
+        scroller.forceFinished(true);
         // Evening programs: the grid opens at the current time, already showing what comes next.
         post(() -> moveTo(x, scrollTop));
     }
@@ -202,6 +231,7 @@ public final class EpgGrid extends View {
     @Override public void computeScroll() {
         if (scroller.computeScrollOffset()) {
             moveTo(scroller.getCurrX(), scroller.getCurrY());
+            scrolled();
             postInvalidateOnAnimation();
         }
     }
@@ -330,6 +360,10 @@ public final class EpgGrid extends View {
                     canvas.drawRoundRect(box, radius, radius, dim());
                 }
             }
+        }
+        for (long midnight : midnights) {
+            if (midnight <= viewStart || midnight >= viewEnd) continue;
+            canvas.drawLine(x(midnight), rulerHeight, x(midnight), height, midnightLine);
         }
         if (now >= start && now < end) {
             float nowX = x(now);

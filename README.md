@@ -9,8 +9,8 @@ Italy is selected by default. Choose a different country or territory in Setting
 - **On now** shows favorites, progress and the next program. Swipe sideways to switch between current and upcoming programs.
 - **Search** finds current and upcoming programs by title, episode, description, channel, genre, actor or director across visible channels. Tap a grouped title to select a broadcast.
 - **Replay** opens the official RaiPlay or Mediaset Infinity video when the broadcaster supplies a link and marks the video available. Access depends on the broadcaster.
-- **Grid** shows a day across channels. Enable favorites only in Filters, or hide individual channels and packages in Grid and Channels. On now keeps your favorites.
-- **Channels** opens daily schedules from yesterday through the next seven days, subject to availability. Program details include other airings, calendar and sharing actions. LIVE opens the broadcaster’s site or app.
+- **Grid** shows a day across channels. Keep scrolling sideways to move into the next or previous day. Enable favorites only in Filters, or hide individual channels and packages in Grid and Channels. On now keeps your favorites.
+- **Channels** opens daily schedules from yesterday through the next seven days, subject to availability. Swipe sideways to change day. Program details include other airings, calendar and sharing actions. LIVE opens the broadcaster’s site or app.
 - **Refresh** with the toolbar button or pull down at the top of On now or Channels. Opening the app checks the guide immediately. Cached listings remain available offline.
 
 ## Reminders

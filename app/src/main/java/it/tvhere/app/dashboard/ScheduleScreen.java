@@ -20,12 +20,13 @@ import it.tvhere.app.epg.EpgDatabase;
 import it.tvhere.app.epg.Program;
 import it.tvhere.app.epg.Titles;
 import it.tvhere.app.net.Background;
+import it.tvhere.app.ui.DayPager;
 import it.tvhere.app.ui.ProgressLine;
 import it.tvhere.app.ui.Times;
 
 /**
  * One channel's schedule on a full screen: days from yesterday to four days ahead as chips, and the day's
- * programs, scrolled to the one on now, which is highlighted. A star in the header keeps the channel.
+ * programs, scrolled to the one on now, which is highlighted. The days are pages, dragged sideways. A star in the header keeps the channel.
  */
 public final class ScheduleScreen {
     public interface Favorite {
@@ -39,10 +40,7 @@ public final class ScheduleScreen {
     private final Activity activity;
     private final ProgramSheet details;
     private final Times times;
-    private LinearLayout list;
-    private ScrollView scroll;
     private final List<TextView> dayChips = new ArrayList<>();
-    private int generation;
 
     public ScheduleScreen(Activity activity, ProgramSheet details) {
         this.activity = activity;
@@ -66,30 +64,41 @@ public final class ScheduleScreen {
             star.setContentDescription(activity.getString(now ? R.string.favorite_remove : R.string.favorite_add));
         });
         LiveLinks.bind(screen.findViewById(R.id.schedule_live), activity, name, live);
-        list = screen.findViewById(R.id.schedule_list);
-        scroll = screen.findViewById(R.id.schedule_scroll);
+        DayPager pager = screen.findViewById(R.id.schedule_pager);
+        HorizontalScrollView daysScroll = screen.findViewById(R.id.schedule_days_scroll);
         LinearLayout days = screen.findViewById(R.id.schedule_days);
         LocalDate today = LocalDate.now(times.zone());
         dayChips.clear();
         for (int offset = -DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
-            LocalDate day = today.plusDays(offset);
+            int index = dayChips.size();
             TextView chip = new TextView(activity, null, 0, R.style.TvText_ChoiceChip);
-            chip.setText(times.day(day));
-            chip.setOnClickListener(view -> showDay(guideId, day, (TextView) view));
+            chip.setText(times.day(today.plusDays(offset)));
+            chip.setOnClickListener(view -> pager.show(index));
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
             size.setMarginEnd(Math.round(8 * activity.getResources().getDisplayMetrics().density));
             days.addView(chip, size);
             dayChips.add(chip);
-            if (offset == 0) {
-                chip.setSelected(true);
-                showDay(guideId, day, chip);
-                TextView selected = chip;
-                ((HorizontalScrollView) screen.findViewById(R.id.schedule_days_scroll)).post(() ->
-                        ((HorizontalScrollView) screen.findViewById(R.id.schedule_days_scroll))
-                                .smoothScrollTo(Math.max(0, selected.getLeft() - selected.getWidth()), 0));
-            }
         }
+        pager.start(new DayPager.Pages() {
+            @Override public int count() {
+                return dayChips.size();
+            }
+
+            @Override public View create(int index) {
+                ScrollView page = (ScrollView) activity.getLayoutInflater().inflate(R.layout.schedule_day, pager, false);
+                load(page, guideId, today.plusDays(index - DAYS_BACK));
+                return page;
+            }
+
+            @Override public void shown(int index) {
+                TextView chip = dayChips.get(index);
+                for (TextView each : dayChips) each.setSelected(each == chip);
+                // Keep the chosen day in sight, with a part of the one before it.
+                daysScroll.post(() -> daysScroll.smoothScrollTo(
+                        Math.max(0, chip.getLeft() - chip.getWidth() / 2), 0));
+            }
+        }, DAYS_BACK);
         dialog.setContentView(screen);
         dialog.setOnDismissListener(ignored -> {
             if (dismissed != null) dismissed.run();
@@ -100,24 +109,20 @@ public final class ScheduleScreen {
         TvTheme.applySystemBars(window, activity, activity.getColor(R.color.tv_background));
     }
 
-    private void showDay(String guideId, LocalDate day, TextView chip) {
-        for (TextView each : dayChips) each.setSelected(each == chip);
-        int request = ++generation;
-        list.removeAllViews();
+    private void load(ScrollView page, String guideId, LocalDate day) {
         long from = day.atStartOfDay(times.zone()).toEpochSecond();
         long to = day.plusDays(1).atStartOfDay(times.zone()).toEpochSecond();
         EpgDatabase db = EpgDatabase.get(activity);
         Background.IO.execute(() -> {
             List<Program> programs = guideId == null ? List.of() : db.programs(guideId, from, to);
             activity.runOnUiThread(() -> {
-                if (request != generation || activity.isDestroyed()) return;
-                fill(programs);
+                if (!activity.isDestroyed()) fill(page, programs);
             });
         });
     }
 
-    private void fill(List<Program> programs) {
-        list.removeAllViews();
+    private void fill(ScrollView scroll, List<Program> programs) {
+        LinearLayout list = scroll.findViewById(R.id.schedule_list);
         if (programs.isEmpty()) {
             TextView empty = new TextView(activity, null, 0, R.style.TvText_Subhead_Muted);
             empty.setText(R.string.schedule_empty);
@@ -167,6 +172,5 @@ public final class ScheduleScreen {
         }
         View target = onNow;
         if (target != null) scroll.post(() -> scroll.scrollTo(0, Math.max(0, target.getTop() - target.getHeight())));
-        else scroll.scrollTo(0, 0);
     }
 }

@@ -47,8 +47,8 @@ import it.tvhere.app.views.EpgGrid;
 /**
  * The dashboard: the guide's country at the top, with the channel filter and settings; the On now, Grid and
  * Channels tabs. On now shows the favorite channels with what is on and what follows; Grid lays out a day of
- * every shown channel; Channels lists them in remote order with a star each. A channel opens its schedule,
- * a program its details.
+ * every shown channel, and scrolls on into the next; Channels lists them in remote order with a star each.
+ * A channel opens its schedule, a program its details.
  */
 public final class MainActivity extends Activity {
     private static final int SETTINGS = 1;
@@ -64,6 +64,9 @@ public final class MainActivity extends Activity {
     private View gridPanel;
     private EpgGrid grid;
     private final List<TextView> gridDayChips = new ArrayList<>();
+    private final List<LocalDate> gridDays = new ArrayList<>();
+    /** The start of each of {@link #gridDays}, and the end of the last. */
+    private long[] gridBounds;
     private LocalDate gridDay;
     private LocalDate displayedGridDay;
     private List<ChannelCatalog.Listed> displayedGridChannels = List.of();
@@ -599,6 +602,18 @@ public final class MainActivity extends Activity {
                 if (row < shown.size()) it.tvhere.app.dashboard.LiveLinks.open(MainActivity.this,
                         liveNow(shown.get(row)));
             }
+
+            @Override public void onScrolled(long moment) {
+                int index = gridDays.size() - 1;
+                while (index > 0 && moment < gridBounds[index]) index--;
+                LocalDate day = gridDays.get(index);
+                if (day.equals(gridDay)) return;
+                displayedGridDay = day; // The grid is already there: it only needs the programs further on.
+                selectGridDay(index);
+                TextView chip = gridDayChips.get(index);
+                ((HorizontalScrollView) findViewById(R.id.grid_days_scroll))
+                        .smoothScrollTo(Math.max(0, chip.getLeft() - chip.getWidth() / 2), 0);
+            }
         });
         LinearLayout days = findViewById(R.id.grid_days);
         LocalDate today = LocalDate.now(times.zone());
@@ -608,10 +623,12 @@ public final class MainActivity extends Activity {
             TextView chip = new TextView(this, null, 0, R.style.TvText_ChoiceChip);
             chip.setText(times.day(day));
             chip.setSelected(offset == 0);
+            int index = gridDays.size();
+            gridDays.add(day);
             chip.setOnClickListener(view -> {
-                gridDay = day;
-                for (TextView each : gridDayChips) each.setSelected(each == view);
-                loadGrid();
+                grid.stop();
+                displayedGridDay = null;
+                selectGridDay(index);
             });
             LinearLayout.LayoutParams size = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                     ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -619,6 +636,11 @@ public final class MainActivity extends Activity {
             days.addView(chip, size);
             gridDayChips.add(chip);
         }
+        gridBounds = new long[gridDays.size() + 1];
+        for (int i = 0; i < gridBounds.length; i++) {
+            gridBounds[i] = gridDays.get(0).plusDays(i).atStartOfDay(times.zone()).toEpochSecond();
+        }
+        grid.setDays(gridBounds);
         // Back to the current time, and to today first when another day is shown.
         TextView nowButton = new TextView(this, null, 0, R.style.TvText_FilledButton);
         nowButton.setText(R.string.grid_now);
@@ -638,6 +660,12 @@ public final class MainActivity extends Activity {
                 - gridDayChips.get(0).getWidth() / 2, 0));
     }
 
+    private void selectGridDay(int index) {
+        gridDay = gridDays.get(index);
+        for (int i = 0; i < gridDayChips.size(); i++) gridDayChips.get(i).setSelected(i == index);
+        loadGrid();
+    }
+
     /** The grid shows the shown channels that have a guide. */
     private List<ChannelCatalog.Listed> gridChannels() {
         List<ChannelCatalog.Listed> shown = new ArrayList<>();
@@ -650,13 +678,17 @@ public final class MainActivity extends Activity {
         return shown;
     }
 
-    /** Lays out the chosen day; today opens at the current time, another day at its start. */
+    /**
+     * Loads the chosen day and those beside it, for scrolling into them. A newly chosen day opens at its start,
+     * today at the current time.
+     */
     private void loadGrid() {
         if (guide == null) return;
         List<ChannelCatalog.Listed> shown = gridChannels();
         LocalDate day = gridDay;
-        long from = day.atStartOfDay(times.zone()).toEpochSecond();
-        long to = day.plusDays(1).atStartOfDay(times.zone()).toEpochSecond();
+        int index = gridDays.indexOf(day);
+        long from = gridBounds[Math.max(0, index - 1)];
+        long to = gridBounds[Math.min(gridBounds.length - 1, index + 2)];
         int request = ++gridGeneration;
         EpgDatabase db = EpgDatabase.get(this, country);
         Background.IO.execute(() -> {
@@ -671,8 +703,10 @@ public final class MainActivity extends Activity {
                 boolean newDay = !day.equals(displayedGridDay);
                 displayedGridDay = day;
                 displayedGridChannels = shown;
-                grid.setData(rows, from, to);
-                if (newDay) grid.scrollToNow();
+                grid.setData(rows);
+                if (!newDay) return;
+                if (index == GRID_DAYS_BACK) grid.scrollToNow();
+                else grid.scrollTo(gridBounds[index]);
             });
         });
     }
