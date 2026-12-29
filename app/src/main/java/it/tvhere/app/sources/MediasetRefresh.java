@@ -28,7 +28,6 @@ public final class MediasetRefresh {
     private static final String FEED = "https://api-ott-prod-fe.mediaset.net/PROD/play/feed/allListingFeedEpg/v2.0";
     private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private static final long CHECK_INTERVAL_MS = TimeUnit.HOURS.toMillis(6);
-    private static final int DAYS_BACK = 1;
     private static final int DAYS_AHEAD = 7;
     private static final int TIMEOUT_MS = 20_000;
 
@@ -60,7 +59,7 @@ public final class MediasetRefresh {
                 if (!id.startsWith(EpgDatabase.MEDIASET_PREFIX)) continue;
                 String callSign = id.substring(EpgDatabase.MEDIASET_PREFIX.length());
                 List<java.util.concurrent.Future<List<Program>>> days = new ArrayList<>();
-                for (int offset = -DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
+                for (int offset = -EpgDatabase.DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
                     long from = today.plusDays(offset).atStartOfDay(ROME).toEpochSecond() * 1000;
                     long to = today.plusDays(offset + 1).atStartOfDay(ROME).toEpochSecond() * 1000;
                     String address = FEED + "?byListingTime=" + from + "~" + to + "&byCallSign=" + callSign;

@@ -31,7 +31,6 @@ public final class RaiPlayRefresh {
     private static final DateTimeFormatter FILE_DAY = DateTimeFormatter.ofPattern("dd-MM-yyyy");
     private static final DateTimeFormatter EVENT_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private static final long CHECK_INTERVAL_MS = TimeUnit.HOURS.toMillis(6);
-    private static final int DAYS_BACK = 1;
     private static final int DAYS_AHEAD = 7;
     private static final int TIMEOUT_MS = 20_000;
 
@@ -60,7 +59,7 @@ public final class RaiPlayRefresh {
                 if (!id.startsWith(EpgDatabase.RAIPLAY_PREFIX)) continue;
                 String slug = id.substring(EpgDatabase.RAIPLAY_PREFIX.length());
                 List<java.util.concurrent.Future<List<Program>>> days = new ArrayList<>();
-                for (int offset = -DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
+                for (int offset = -EpgDatabase.DAYS_BACK; offset <= DAYS_AHEAD; offset++) {
                     String address = BASE + slug + "/" + FILE_DAY.format(today.plusDays(offset)) + ".json";
                     days.add(pool.submit(() -> {
                         try {

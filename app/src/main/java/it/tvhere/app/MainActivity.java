@@ -54,7 +54,7 @@ public final class MainActivity extends Activity {
     private static final int SETTINGS = 1;
     private String country;
     private static final long TICK_MS = 30_000;
-    private static final int GRID_DAYS_BACK = 1;
+    private static final int GRID_DAYS_BACK = EpgDatabase.DAYS_BACK;
     private static final int GRID_DAYS_AHEAD = 7;
 
     private enum Tab { NOW, GRID, CHANNELS, SEARCH, REMINDERS }
@@ -101,7 +101,7 @@ public final class MainActivity extends Activity {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            if (loadedGeneration != GuideCache.generation()) loadGuide();
+            if (loadedGeneration != GuideCache.generation()) loadGuide(false);
             else refreshNow();
             if (grid != null) grid.invalidate();
             main.postDelayed(this, TICK_MS);
@@ -140,7 +140,7 @@ public final class MainActivity extends Activity {
         hiddenGroups = loadHiddenGroups();
         hiddenChannels.addAll(getPreferences(MODE_PRIVATE).getStringSet(filterKey("hiddenChannels"), new HashSet<>()));
         favoritesGrid = getPreferences(MODE_PRIVATE).getBoolean(filterKey("favoritesGrid"), false);
-        findViewById(R.id.refresh_guide).setOnClickListener(v -> loadGuide());
+        findViewById(R.id.refresh_guide).setOnClickListener(v -> loadGuide(true));
         content.setOnDragListener(this::onFavoriteDrag);
         swipes = new android.view.GestureDetector(this, new android.view.GestureDetector.SimpleOnGestureListener() {
             @Override public boolean onFling(android.view.MotionEvent first, android.view.MotionEvent last,
@@ -167,7 +167,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStart() {
         super.onStart();
-        loadGuide();
+        loadGuide(false);
     }
 
     /** A sideways swipe in On now switches between what is on and what follows. */
@@ -185,7 +185,7 @@ public final class MainActivity extends Activity {
         if (action == android.view.MotionEvent.ACTION_UP && pullStart >= 0) {
             float dy = event.getY() - pullStart;
             if (dy > 96 * getResources().getDisplayMetrics().density && dy > 2 * Math.abs(event.getX() - pullX)
-                    && scroll.getScrollY() == 0 && tab != Tab.GRID) loadGuide();
+                    && scroll.getScrollY() == 0 && tab != Tab.GRID) loadGuide(true);
             pullStart = -1;
         }
         return handled;
@@ -234,8 +234,12 @@ public final class MainActivity extends Activity {
                 || !country.equals(GuideCountry.selected(this)))) recreate();
     }
 
-    /** Brings the guide on the phone up to date, downloading it only when it changed. */
-    private void loadGuide() {
+    /**
+     * Shows the guide on the phone at once, then brings it up to date, downloading it only when it changed. The
+     * broadcasters' schedules cannot tell whether they changed: unless {@code asked} by the viewer, they are
+     * downloaded again only after some hours.
+     */
+    private void loadGuide(boolean asked) {
         if (guideLoading) return;
         guideLoading = true;
         loadedGeneration = GuideCache.generation();
@@ -244,8 +248,13 @@ public final class MainActivity extends Activity {
         guideFailed = false;
         render();
         EpgDatabase db = EpgDatabase.get(this, country);
+        boolean nothingShown = guide == null;
         Background.IO.execute(() -> {
             EpgDatabase.Summary summary;
+            if (nothingShown) {
+                summary = db.summary();
+                if (summary.programs() > 0) publishGuide(db, channelList(db), summary, false, false);
+            }
             try {
                 summary = EpgRefresh.refresh(db, country, true);
             } catch (Exception error) {
@@ -253,40 +262,41 @@ public final class MainActivity extends Activity {
                 summary = db.summary();
                 if (summary.programs() == 0) summary = null;
             }
-            List<ChannelCatalog.Entry> entries = List.of();
-            try {
-                entries = GuideCountry.ITALY.equals(country) ? ChannelCatalog.load(this, country)
-                        : ChannelCatalog.fromGuide(db.channels(), getResources().getConfiguration().getLocales().get(0));
-            } catch (Exception error) {
-                android.util.Log.w("TvHere", "Channel list failed", error);
-            }
+            List<ChannelCatalog.Entry> entries = channelList(db);
             if (!GuideCountry.ITALY.equals(country)) {
                 it.tvhere.app.reminders.ReminderReceiver.refresh(this);
-                publishGuide(db, entries, summary, false, true);
+                publishGuide(db, entries, summary, true, true);
                 return;
             }
-            publishGuide(db, entries, summary, false, false);
+            publishGuide(db, entries, summary, true, false);
             // Then the broadcasters' own schedules, which reach further ahead; the guide shows meanwhile.
-            boolean fetched = false;
             try {
-                fetched |= it.tvhere.app.sources.RaiPlayRefresh.refresh(db, entries, true)
-                        != it.tvhere.app.sources.RefreshResult.SKIPPED;
+                it.tvhere.app.sources.RaiPlayRefresh.refresh(db, entries, asked);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "RaiPlay refresh failed", error);
             }
             try {
-                fetched |= it.tvhere.app.sources.MediasetRefresh.refresh(db, entries, true)
-                        != it.tvhere.app.sources.RefreshResult.SKIPPED;
+                it.tvhere.app.sources.MediasetRefresh.refresh(db, entries, asked);
             } catch (Exception error) {
                 android.util.Log.w("TvHere", "Mediaset refresh failed", error);
             }
             EpgDatabase.Summary now = db.summary();
             it.tvhere.app.reminders.ReminderReceiver.refresh(this);
-            publishGuide(db, entries, now.programs() > 0 ? now : summary, fetched, true);
+            publishGuide(db, entries, now.programs() > 0 ? now : summary, true, true);
         });
     }
 
-    /** Shows the guide as the database has it; {@code again} for a second pass after more schedules came. */
+    private List<ChannelCatalog.Entry> channelList(EpgDatabase db) {
+        try {
+            return GuideCountry.ITALY.equals(country) ? ChannelCatalog.load(this, country)
+                    : ChannelCatalog.fromGuide(db.channels(), getResources().getConfiguration().getLocales().get(0));
+        } catch (Exception error) {
+            android.util.Log.w("TvHere", "Channel list failed", error);
+            return List.of();
+        }
+    }
+
+    /** Shows the guide as the database has it; {@code again} for a later pass, which keeps the scroll. */
     private void publishGuide(EpgDatabase db, List<ChannelCatalog.Entry> entries, EpgDatabase.Summary summary,
                               boolean again, boolean finished) {
         List<ChannelCatalog.Listed> listed = ChannelCatalog.resolve(entries, db.programCounts(),
@@ -310,7 +320,7 @@ public final class MainActivity extends Activity {
             if (again) scroll.post(() -> scroll.scrollTo(0, scrolled));
             loadGrid();
             // The cache was cleared during the load: part of the guide may be missing.
-            if (finished && loadedGeneration != GuideCache.generation()) loadGuide();
+            if (finished && loadedGeneration != GuideCache.generation()) loadGuide(false);
         });
     }
 
@@ -374,7 +384,7 @@ public final class MainActivity extends Activity {
             return;
         }
         if (guide == null || guideFailed) {
-            addCard(getString(R.string.guide_title), guideText(), guideFailed ? () -> loadGuide() : null);
+            addCard(getString(R.string.guide_title), guideText(), guideFailed ? () -> loadGuide(true) : null);
             if (guide == null) return;
         }
         if (tab == Tab.NOW) addNow();
@@ -583,7 +593,7 @@ public final class MainActivity extends Activity {
     // Grid
 
     private void setUpGrid() {
-        findViewById(R.id.grid_retry).setOnClickListener(v -> loadGuide());
+        findViewById(R.id.grid_retry).setOnClickListener(v -> loadGuide(true));
         grid = new EpgGrid(this);
         ((FrameLayout) findViewById(R.id.grid_frame)).addView(grid, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
@@ -704,6 +714,7 @@ public final class MainActivity extends Activity {
                 displayedGridDay = day;
                 displayedGridChannels = shown;
                 grid.setData(rows);
+                reportFullyDrawn(); // Logs how long the first guide took to show.
                 if (!newDay) return;
                 if (index == GRID_DAYS_BACK) grid.scrollToNow();
                 else grid.scrollTo(gridBounds[index]);

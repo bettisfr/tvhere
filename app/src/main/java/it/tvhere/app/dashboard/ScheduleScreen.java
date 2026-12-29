@@ -25,7 +25,7 @@ import it.tvhere.app.ui.ProgressLine;
 import it.tvhere.app.ui.Times;
 
 /**
- * One channel's schedule on a full screen: days from yesterday to four days ahead as chips, and the day's
+ * One channel's schedule on a full screen: days from two days ago to a week ahead as chips, and the day's
  * programs, scrolled to the one on now, which is highlighted. The days are pages, dragged sideways. A star in the header keeps the channel.
  */
 public final class ScheduleScreen {
@@ -34,7 +34,7 @@ public final class ScheduleScreen {
         boolean toggle();
     }
 
-    private static final int DAYS_BACK = 1;
+    private static final int DAYS_BACK = EpgDatabase.DAYS_BACK;
     private static final int DAYS_AHEAD = 7; // The broadcasters' own schedules reach a week ahead.
 
     private final Activity activity;

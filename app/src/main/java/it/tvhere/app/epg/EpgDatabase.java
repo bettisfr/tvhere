@@ -18,8 +18,10 @@ public final class EpgDatabase extends SQLiteOpenHelper {
     private static final String NAME = "guide.db";
     private static final String COUNTRY_PREFIX = "guide-";
     private static final int VERSION = 3;
-    /** Programs are kept for a day after they end, for "what did I miss" and late reminders. */
-    public static final long KEEP_ENDED_SECONDS = 24 * 3600;
+    /** The past days that can be looked up, for "what did I miss". */
+    public static final int DAYS_BACK = 2;
+    /** Programs are kept until the first of those days, as a whole, is out of reach. */
+    private static final long KEEP_ENDED_SECONDS = (DAYS_BACK + 1) * 24 * 3600;
     /**
      * Guide ids of schedules from broadcasters' own sources rather than the XMLTV guide; such ids have a
      * colon, which XMLTV ids lack.
@@ -100,7 +102,8 @@ public final class EpgDatabase extends SQLiteOpenHelper {
 
     /**
      * Replaces the guide with {@code channels}, in guide order, and their normalized {@code schedules}.
-     * Programs that ended more than a day before {@code now} are left out.
+     * The XMLTV guides start from yesterday: what a channel showed before its new schedule stays, until it is
+     * older than the days kept.
      */
     public void replace(List<Channel> channels, Map<String, List<Program>> schedules, long now) {
         SQLiteDatabase db = getWritableDatabase();
@@ -112,7 +115,17 @@ public final class EpgDatabase extends SQLiteOpenHelper {
                      + " title, subtitle, description, categories, image, season, episode, year, country, rating,"
                      + " premiere, directors, actors, replay) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)")) {
             // The broadcasters' own schedules are kept: they have their own refresh.
-            db.delete("program", NAME.equals(getDatabaseName()) ? "channel_id NOT LIKE '%:%'" : null, null);
+            String own = NAME.equals(getDatabaseName()) ? "channel_id NOT LIKE '%:%'" : "1";
+            List<String> stored = new ArrayList<>();
+            try (Cursor ids = db.rawQuery("SELECT DISTINCT channel_id FROM program WHERE " + own, null)) {
+                while (ids.moveToNext()) stored.add(ids.getString(0));
+            }
+            for (String id : stored) {
+                List<Program> fresh = schedules.get(id);
+                if (fresh == null || fresh.isEmpty()) db.delete("program", "channel_id = ?", new String[]{id});
+                else db.delete("program", "channel_id = ? AND (stop > ? OR stop < ?)",
+                        new String[]{id, Long.toString(fresh.get(0).start()), Long.toString(oldest)});
+            }
             db.delete("channel", null, null);
             int position = 0;
             for (Channel entry : channels) {
