@@ -1,0 +1,15 @@
+<!-- The launcher icon in one colour, for themed icons: details are cut out. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <group android:pivotX="54" android:pivotY="76" android:scaleX="0.88" android:scaleY="0.88">
+        <path android:strokeColor="#ffffff" android:strokeWidth="3.6" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M45,22L54,32L63,22" />
+        <path android:fillColor="#ffffff" android:fillType="evenOdd"
+            android:pathData="M35,31.5H73A6,6 0,0 1,79 37.5V57.5A6,6 0,0 1,73 63.5H35A6,6 0,0 1,29 57.5V37.5A6,6 0,0 1,35 31.5ZM36.5,37H50.5A2,2 0,0 1,52.5 39V42.5A2,2 0,0 1,50.5 44.5H36.5A2,2 0,0 1,34.5 42.5V39A2,2 0,0 1,36.5 37ZM50,48.5H71.5A2,2 0,0 1,73.5 50.5V54.0A2,2 0,0 1,71.5 56.0H50A2,2 0,0 1,48 54.0V50.5A2,2 0,0 1,50 48.5ZM58,37H71.5A2,2 0,0 1,73.5 39V42.5A2,2 0,0 1,71.5 44.5H58A2,2 0,0 1,56 42.5V39A2,2 0,0 1,58 37ZM36.5,48.5H42.5A2,2 0,0 1,44.5 50.5V54.0A2,2 0,0 1,42.5 56.0H36.5A2,2 0,0 1,34.5 54.0V50.5A2,2 0,0 1,36.5 48.5Z" />
+        <path android:strokeColor="#ffffff" android:strokeWidth="5" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M54,64V74" />
+    </group>
+    <path android:fillColor="#ffffff"
+        android:pathData="M0,80Q54,60 108,80V108H0Z" />
+</vector>

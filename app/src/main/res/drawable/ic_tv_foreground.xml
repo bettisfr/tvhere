@@ -1,10 +1,23 @@
-<!-- A television: the screen in its frame, the antenna and the stand. -->
+<!-- A television standing on the horizon, its screen showing the programme grid. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
     android:viewportWidth="108" android:viewportHeight="108">
-    <path android:fillColor="#ece8ff" android:fillType="evenOdd" android:pathData="M31,39H77A5,5 0,0 1,82 44V70A5,5 0,0 1,77 75H31A5,5 0,0 1,26 70V44A5,5 0,0 1,31 39Z M32,45V69H76V45Z" />
-    <path android:strokeColor="#ffc98a" android:strokeWidth="3.5" android:strokeLineCap="round"
-        android:strokeLineJoin="round" android:pathData="M45,27L54,38L63,27" />
-    <path android:strokeColor="#ece8ff" android:strokeWidth="3.5" android:strokeLineCap="round"
-        android:pathData="M44,81H64" />
+    <group android:pivotX="54" android:pivotY="76" android:scaleX="0.88" android:scaleY="0.88">
+        <path android:strokeColor="#ece8ff" android:strokeWidth="3.6" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M45,22L54,32L63,22" />
+        <path android:fillColor="#ece8ff"
+            android:pathData="M35,31.5H73A6,6 0,0 1,79 37.5V57.5A6,6 0,0 1,73 63.5H35A6,6 0,0 1,29 57.5V37.5A6,6 0,0 1,35 31.5Z" />
+        <path android:fillColor="#6a56c8"
+            android:pathData="M36.5,37H50.5A2,2 0,0 1,52.5 39V42.5A2,2 0,0 1,50.5 44.5H36.5A2,2 0,0 1,34.5 42.5V39A2,2 0,0 1,36.5 37Z" />
+        <path android:fillColor="#6a56c8"
+            android:pathData="M50,48.5H71.5A2,2 0,0 1,73.5 50.5V54.0A2,2 0,0 1,71.5 56.0H50A2,2 0,0 1,48 54.0V50.5A2,2 0,0 1,50 48.5Z" />
+        <path android:fillColor="#f2a04a"
+            android:pathData="M58,37H71.5A2,2 0,0 1,73.5 39V42.5A2,2 0,0 1,71.5 44.5H58A2,2 0,0 1,56 42.5V39A2,2 0,0 1,58 37Z" />
+        <path android:fillColor="#f2a04a"
+            android:pathData="M36.5,48.5H42.5A2,2 0,0 1,44.5 50.5V54.0A2,2 0,0 1,42.5 56.0H36.5A2,2 0,0 1,34.5 54.0V50.5A2,2 0,0 1,36.5 48.5Z" />
+        <path android:strokeColor="#ece8ff" android:strokeWidth="5" android:strokeLineCap="round"
+            android:strokeLineJoin="round" android:pathData="M54,64V74" />
+    </group>
+    <path android:fillColor="#9a86ea"
+        android:pathData="M0,80Q54,60 108,80V108H0Z" />
 </vector>
