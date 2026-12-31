@@ -1,48 +1,76 @@
-# TvHere
+<p align="center">
+  <img src="docs/logo.png" width="180" alt="TvHere logo">
+</p>
 
-TvHere is an open TV guide for Android, with an enhanced Italian guide and XMLTV guides for other countries. The interface follows Android’s language settings and is available in English and Italian.
+<h1 align="center">TvHere</h1>
 
-## Features
+<p align="center"><b>What is on TV, now and in the coming days.</b></p>
 
-Italy is selected by default. Choose a different country or territory in Settings → Guide country. Each guide has its own local cache and favorites. Settings → Clear cache deletes the saved guides and pictures of every country; favorites, reminders and settings are kept. International guides use the feed’s channel list and listings. Verified live links are currently available in the Italian catalog. See the [work plan](PLAN.md) for future features.
+<p align="center">
+  <a href="https://github.com/bettisfr/tvhere/releases/latest/download/TvHere.apk"><img src="docs/download.png" width="260" alt="Download the APK"></a>
+</p>
 
-- **On now** shows favorites, progress and the next program. Swipe sideways to switch between current and upcoming programs.
-- **Search** finds current and upcoming programs by title, episode, description, channel, genre, actor or director across visible channels. Tap a grouped title to select a broadcast.
-- **Replay** opens the official RaiPlay or Mediaset Infinity video when the broadcaster supplies a link and marks the video available. Access depends on the broadcaster.
-- **Grid** shows a day across channels. Keep scrolling sideways to move into the next or previous day. Enable favorites only in Filters, or hide individual channels and packages in Grid and Channels. On now keeps your favorites.
-- **Channels** opens daily schedules from two days ago through the next seven days, subject to availability. Swipe sideways to change day. Program details include other airings, calendar and sharing actions. LIVE opens the broadcaster’s site or app.
-- **Refresh** with the toolbar button or pull down at the top of On now or Channels. Opening the app shows the saved guide, then checks it for changes; the RaiPlay and Mediaset schedules are downloaded again after six hours, or at once with Refresh. Cached listings remain available offline.
+<p align="center">
+  <sub>Android 8 or later · less than 1 MB · English and Italian · free, no ads, no account</sub>
+</p>
 
-## Reminders
+<p align="center">
+  <img src="docs/screenshots/grid.png" width="250" alt="The programme grid with all channels side by side">
+  <img src="docs/screenshots/now.png" width="250" alt="What is on now on the favorite channels">
+  <img src="docs/screenshots/channel.png" width="250" alt="The schedule of one channel for the day">
+</p>
 
-Tap the bell in an upcoming program to receive a notification 5, 10, 15 or 30 minutes beforehand. The bell tab lists single reminders and series separately. Tap an entry to edit or delete it. Series match by channel and title, including repeats, starting with the selected airing. New episodes depend on guide updates, including background checks. Single reminders keep the selected start time.
+TvHere is a small app I make in my spare time and share as it is. If it is useful to you too, help yourself.
 
-Settings → Notifications lets you pause reminders, choose a default lead time and check background access. Android can delay alarms without exact alarm access. Reminders are rescheduled after reboot or app updates. While series reminders are active, Android also checks their countries’ guides in the background about every six hours when a network is available. Android may defer these checks; opening the app still refreshes the guide immediately.
+## Install
 
-## Data sources
+1. [Download the APK](https://github.com/bettisfr/tvhere/releases/latest/download/TvHere.apk) on your phone and open it.
+2. If Android asks, allow your browser to install apps.
+3. That’s it. The app tells you when a new version is out.
 
-When the guide lacks artwork for a recognized NOVE show, TvHere requests the cover from its official program page. TvHere prefers current listings from RaiPlay and Mediaset when available. It keeps cached listings outside the time intervals received from these broadcasters. Other channels and fallback listings come from the Italian XMLTV file of epgshare01, which collects the schedules that broadcasters publish. TvHere downloads it straight to the phone and does not redistribute it. Program details and channel names belong to their broadcasters. [epgshare01](https://epgshare01.online/epgshare01/)
+Prefer [Obtainium](https://github.com/ImranR98/Obtainium)? Add `https://github.com/bettisfr/tvhere`. Older versions are in the [releases](https://github.com/bettisfr/tvhere/releases).
 
-## Build and run
+## What it does
 
-Use JDK 17 and Android SDK Platform 35. The app runs on Android 8.0 (API 26) or later. Set `ANDROID_HOME` to your SDK directory or open the project in Android Studio to configure it.
+- **Grid**: all the channels side by side, day by day
+- **On now**: what your favorite channels are showing, and what comes next
+- **Channels**: the full schedule of each one
+- **Search**: by title, genre, actor, director or description
+- **Reminders**: a notification before a programme, or every time a series airs
+- **Live and replay**: links to the broadcaster’s own site or app, where available
+- **Other countries**: Italy is the default, and you can pick another guide
+
+The [guide](docs/guide.md) covers every feature in detail.
+
+## Data
+
+Listings come from RaiPlay, Mediaset and epgshare01. They belong to their broadcasters; TvHere only shows them. See [data sources and credits](docs/guide.md#data-sources).
+
+## Feedback
+
+Something wrong, or an idea? [Open an issue](https://github.com/bettisfr/tvhere/issues/new). For a bug, add your phone model, Android version and app version.
+
+## Build it yourself
+
+You need JDK 17 and Android SDK Platform 35.
 
 ```sh
-./gradlew test :app:assembleDebug
-```
-
-The debug build installs as **TvHere Debug** (`it.tvhere.app.debug`) and can run beside a release build (`it.tvhere.app`). To build and install Debug on every connected device and running emulator:
-
-```sh
+git clone https://github.com/bettisfr/tvhere.git
+cd tvhere
 ./gradlew :app:installDebug
 ```
 
-The app bundles the Roboto typeface. [Roboto](https://github.com/googlefonts/roboto-classic) · [SIL Open Font License](app/src/main/assets/licenses/roboto.txt)
+The debug build installs beside the released app, with its own data. More in the [guide](docs/guide.md#build-and-run).
 
-## Release build
+## The Here apps
 
-Run `./gradlew :app:assembleRelease` with `TVHERE_KEYSTORE` pointing to the release keystore and `TVHERE_STORE_PASSWORD`, `TVHERE_KEY_ALIAS` and `TVHERE_KEY_PASSWORD` set in the environment. Without a keystore Gradle produces an unsigned APK. Verify the signed APK with `apksigner verify` and use the asset name `TvHere.apk` on GitHub Releases.
+<table>
+  <tr>
+    <td align="center" width="200"><a href="https://github.com/bettisfr/skyhere"><img src="https://raw.githubusercontent.com/bettisfr/skyhere/main/docs/logo.png" width="72" alt=""><br><b>SkyHere</b></a><br><sub>Weather, sky and earthquakes for the place you are in.</sub></td>
+    <td align="center" width="200"><a href="https://github.com/bettisfr/fuelhere"><img src="https://raw.githubusercontent.com/bettisfr/fuelhere/main/docs/logo.png" width="72" alt=""><br><b>FuelHere</b></a><br><sub>Fuel prices around you, on a map.</sub></td>
+  </tr>
+</table>
 
 ## License
 
-This program is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License version 3](LICENSE) or, at your option, any later version. The bundled Roboto typeface keeps its own licence.
+[GNU GPL v3](LICENSE) or later. Bundled third-party components keep their own licenses.
