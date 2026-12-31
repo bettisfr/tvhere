@@ -243,7 +243,14 @@ public final class Discover {
         ((TextView) screen.findViewById(R.id.header_title)).setText(Titles.clean(programs.get(0).title()));
         screen.findViewById(R.id.header_back).setOnClickListener(v -> page.dismiss());
 
-        LinearLayout rows = screen.findViewById(R.id.schedule_list);
+        // One list instead of the days' pages.
+        ViewGroup sections = (ViewGroup) screen;
+        View days = screen.findViewById(R.id.schedule_pager);
+        View all = activity.getLayoutInflater().inflate(R.layout.schedule_day, sections, false);
+        int place = sections.indexOfChild(days);
+        sections.removeView(days);
+        sections.addView(all, place, days.getLayoutParams());
+        LinearLayout rows = all.findViewById(R.id.schedule_list);
         LocalDate previous = null;
         for (Program p : programs) {
             LocalDate day = Instant.ofEpochSecond(p.start()).atZone(times.zone()).toLocalDate();
