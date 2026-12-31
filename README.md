@@ -15,9 +15,9 @@
 </p>
 
 <p align="center">
-  <img src="docs/screenshots/grid.png" width="250" alt="The programme grid with all channels side by side">
-  <img src="docs/screenshots/now.png" width="250" alt="What is on now on the favorite channels">
-  <img src="docs/screenshots/channel.png" width="250" alt="The schedule of one channel for the day">
+  <img src="docs/screenshots/grid.png" width="31%" alt="The programme grid with all channels side by side">
+  <img src="docs/screenshots/now.png" width="31%" alt="What is on now on the favorite channels">
+  <img src="docs/screenshots/channel.png" width="31%" alt="The schedule of one channel for the day">
 </p>
 
 TvHere is a small app I make in my spare time and share as it is. If it is useful to you too, help yourself.
